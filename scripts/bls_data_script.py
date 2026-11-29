@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import requests as re
 import pandas as pd
-from sqlalchemy import Computed, Date, Table, Column, Integer, Float, func
+from sqlalchemy import BigInteger, Computed, Date, SmallInteger, Table, Column, Integer, Float, func
 from common import base_from_url
 from log import error, register, log
 import permit_db
@@ -21,9 +21,9 @@ t_name = 'inflation_factors'
 inflation_table = Table(
     t_name,
     permit_db.metadata,
-    Column('year', Integer),
-    Column('month', Integer),
-    Column('factor', Float)
+    Column('year', SmallInteger),
+    Column('month', BigInteger),
+    Column('factor', Float(5))
 )
 comp_col_monthdate = Column('monthdate', Date, Computed(func.datefromparts(inflation_table.c.year, inflation_table.c.month, 1), persisted=True), primary_key=True)
 inflation_table.append_column(comp_col_monthdate)
