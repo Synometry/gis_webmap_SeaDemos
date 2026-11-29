@@ -69,7 +69,7 @@ def setup_db_objects():
     log(f'Creating schema \"{agg_schema_name}\"')
     permit_db.create_schema(agg_schema_name, if_not_exists=True)
     log(f'Creating view \"{m_agg_view_name}\"')
-    permit_db.execute(create_m_agg_view)
+    permit_db._execute(create_m_agg_view)
 
 if __name__ == '__main__':
     setup_db_objects()
