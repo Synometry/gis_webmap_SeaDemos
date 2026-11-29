@@ -9,7 +9,7 @@ import numpy as np
 import requests as re
 import pandas as pd
 import geopandas as gpd
-from sqlalchemy import BigInteger, cast, CheckConstraint, Column, CreateView, String, Table, Integer, Float, func, select
+from sqlalchemy import BigInteger, cast, CheckConstraint, Column, CreateView, String, Table, Integer, Float, func, select, text
 from geoalchemy2 import Geography, Geometry
 from sqlalchemy.schema import CreateSchema
 import sodp_data_script
@@ -34,6 +34,18 @@ m_agg_sel = select(
 ).group_by(p_t.c.monthdate)
 
 create_m_agg_view = CreateView(m_agg_sel, m_agg_view_name, or_replace=True, schema=agg_schema_name)
+
+y_agg_view_name = 'year_aggregated_view'
+p_t = sodp_data_script.permit_table
+y_agg_sel = select(
+    func.DATETRUNC(text('year'), p_t.c.monthdate).label('year'),
+    func.count(p_t.c.permitnum).label('permitcount'),
+    func.sum(p_t.c.housingunits).label('housingunits_tot'),
+    func.sum(p_t.c.adjestcost).label('adjestcost_tot'),
+    (func.sum(p_t.c.adjestcost)/func.sum(p_t.c.housingunits)).label('estcost_pernetunit'),
+).group_by(p_t.c.monthdate)
+
+create_y_agg_view = CreateView(y_agg_sel, y_agg_view_name, or_replace=True, schema=agg_schema_name)
 
 """SQL
 --By month, overall
@@ -62,6 +74,8 @@ def setup_db_objects():
     permit_db.create_schema(agg_schema_name, if_not_exists=True)
     log(f'Creating view \"{m_agg_view_name}\"')
     permit_db._execute(create_m_agg_view)
+    log(f'Creating view \"{y_agg_view_name}\"')
+    permit_db._execute(create_y_agg_view)
 
 if __name__ == '__main__':
     setup_db_objects()
