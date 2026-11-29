@@ -66,7 +66,7 @@ tract_agg_sel = select(
     func.count(p_t.c.permitnum).label('permitcount'),
     func.coalesce(func.sum(p_t.c.housingunits), 0).label('housingunits_tot'),
     func.coalesce(func.sum(p_t.c.adjestcost), 0).label('adjestcost_tot'),
-    (func.sum(p_t.c.adjestcost)/func.sum(p_t.c.housingunits)).label('estcost_pernetunit'), # Null values occur intentionally
+    (func.sum(p_t.c.adjestcost)/func.nullif(func.sum(p_t.c.housingunits), 0)).label('estcost_pernetunit'), # Null values occur intentionally
 ).outerjoin(
     p_t,
     (p_t.c.tractid == tract_keys_cte.c.geoid20) & (func.DATETRUNC(text('year'), p_t.c.monthdate) == tract_keys_cte.c.year)
