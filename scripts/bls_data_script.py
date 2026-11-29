@@ -6,6 +6,7 @@ import numpy as np
 import requests as re
 import pandas as pd
 from sqlalchemy import BigInteger, Computed, Date, SmallInteger, Table, Column, Integer, Float, func
+from sqlalchemy.dialects.mssql import TINYINT as TinyInteger
 from common import base_from_url
 from log import error, register, log
 import permit_db
@@ -22,7 +23,7 @@ inflation_table = Table(
     t_name,
     permit_db.metadata,
     Column('year', SmallInteger),
-    Column('month', BigInteger),
+    Column('month', TinyInteger),
     Column('factor', Float(5))
 )
 comp_col_monthdate = Column('monthdate', Date, Computed(func.datefromparts(inflation_table.c.year, inflation_table.c.month, 1), persisted=True), primary_key=True)
@@ -120,4 +121,4 @@ def upload_to_db():
 if __name__ == '__main__':
     reset_tables()
     fetch_data()
-    #upload_to_db()
+    upload_to_db()
