@@ -36,7 +36,7 @@ def set_password(val: str) -> None:
 with _config_path.open('rt') as conf_file:
     for line in conf_file.readlines():
         key, val = [side.strip('\'\"').strip() for side in line.split(':')]
-        globals()[f'set_{key}']
+        globals()[f'set_{key}'](val)
 log.log(f'Loaded configuration from \"{_config_path}\"')
 
 # *unrelated to public function

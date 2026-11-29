@@ -59,7 +59,7 @@ def compile_distance(element, compiler, **kw):
 
 def poll_for_pass() -> str:
     pw = config.password()
-    if not common.get_user_bool('Use password stored in config.txt?'):
+    if not common.get_user_bool(f'Use password stored in config.txt?'):
         pw = getpass.getpass('Password (not logged): ')
         if common.get_user_bool('Save password to local config?'):
             config.set_password(pw)
