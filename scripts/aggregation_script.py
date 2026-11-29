@@ -80,6 +80,33 @@ create_tract_agg_view = CreateView(tract_agg_sel, tract_agg_view_name, or_replac
 
 tract_agg_view = Table(tract_agg_view_name, permit_db.metadata, schema=agg_schema_name)
 
+
+cra_agg_view_name = 'cra_aggregated_view'
+p_t = sodp_data_script.permit_table
+c_t = tract_data_script.cra_table
+yeardates_cte = select(
+    func.DATETRUNC(text('year'), p_t.c.monthdate).label('year')
+).distinct().cte('yeardates')
+cra_keys_cte = select(
+    c_t.c.geoid20,
+    yeardates_cte.c.year
+).cte('keys')
+cra_agg_sel = select(
+    cra_keys_cte.c.geoid20.label('craid'),
+    cra_keys_cte.c.year,
+    func.count(p_t.c.permitnum).label('permitcount'),
+    func.coalesce(func.sum(p_t.c.housingunits), 0).label('housingunits_tot'),
+    func.coalesce(func.sum(p_t.c.adjestcost), 0).label('adjestcost_tot'),
+    (func.sum(p_t.c.adjestcost)/func.nullif(func.sum(p_t.c.housingunits), 0)).label('estcost_pernetunit'), # Null values occur intentionally
+).outerjoin(
+    p_t,
+    (p_t.c.craid == cra_keys_cte.c.geoid20) & (func.DATETRUNC(text('year'), p_t.c.monthdate) == cra_keys_cte.c.year)
+).group_by(cra_keys_cte.c.geoid20, cra_keys_cte.c.year)
+
+create_cra_agg_view = CreateView(cra_agg_sel, cra_agg_view_name, or_replace=True, schema=agg_schema_name)
+
+cra_agg_view = Table(cra_agg_view_name, permit_db.metadata, schema=agg_schema_name)
+
 """SQL
 --By year, by tract
 WITH yeardates AS (
@@ -111,6 +138,7 @@ def setup_db_objects():
         m_agg_view_name: (create_m_agg_view, m_agg_view),
         y_agg_view_name: (create_y_agg_view, y_agg_view),
         tract_agg_view_name: (create_tract_agg_view, tract_agg_view),
+        cra_agg_view_name: (create_cra_agg_view, cra_agg_view),
     }
     for k, v in views.items():
         log(f'Creating view \"{k}\"')
