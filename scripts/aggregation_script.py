@@ -26,25 +26,17 @@ agg_schema_name = 'agg'
 m_agg_view_name = 'month_aggregated_view'
 p_t = sodp_data_script.permit_table
 m_agg_sel = select(
+    p_t.c.monthdate.label('month'),
     func.count(p_t.c.permitnum).label('permitcount'),
     func.sum(p_t.c.housingunits).label('housingunits_tot'),
-    func.avg(cast(p_t.c.housingunits, Float)).label('housingunits_avg'),
-    func.sum(p_t.c.housingunitsremoved).label('housingunitsremoved_tot'),
-    func.avg(cast(p_t.c.housingunitsremoved, Float)).label('housingunitsremoved_avg'),
-    func.sum(p_t.c.housingunitsadded).label('housingunitsadded_tot'),
-    func.avg(cast(p_t.c.housingunitsadded, Float)).label('housingunitsadded_avg'),
-    func.sum(p_t.c.estprojectcost).label('estprojectcost_tot'),
-    func.avg(p_t.c.estprojectcost).label('estprojectcost_avg'),
     func.sum(p_t.c.adjestcost).label('adjestcost_tot'),
-    func.avg(p_t.c.adjestcost).label('adjestcost_avg'),
     (func.sum(p_t.c.adjestcost)/func.sum(p_t.c.housingunits)).label('estcost_pernetunit'),
-    (func.sum(p_t.c.adjestcost)/func.sum(p_t.c.housingunitsgross)).label('estcost_perunitgross'),
-    p_t.c.monthdate.label('month'),
 ).group_by(p_t.c.monthdate)
 
 create_m_agg_view = CreateView(m_agg_sel, m_agg_view_name, or_replace=True, schema=agg_schema_name)
 
 """SQL
+--By month, overall
 SELECT TOP (1000) COUNT([permitnum]) AS permitcount
       ,SUM([housingunits]) AS housingunits_tot
       ,AVG(CAST([housingunits] AS FLOAT)) AS housingunits_avg
