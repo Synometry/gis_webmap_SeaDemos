@@ -138,6 +138,7 @@ def create_table(table_schema: Table):
         log.log(f'Table creation unsuccessful!')
 
 def table_to_dataframe(table_schema: Table, index_col: str | None = None) -> DataFrame:
+    """Handles views as well as tables."""
     log.log(f'Fetching table \"{table_schema.name}\" as {DataFrame}')
     if not table_exists(table_schema):
         log.error(f'Fetching failed! No such table named \"{table_schema.name}\"')
