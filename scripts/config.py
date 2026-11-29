@@ -15,7 +15,8 @@ _config_path.touch()
 # raw value dict (doubles as defaults)
 _idict = {
     'write_to_file': 'true',
-    'dir_external_data': './ext_data'
+    'dir_external_data': './ext_data',
+    'password': 'password'
 }
 
 # Configuration Settings
@@ -27,6 +28,10 @@ def set_write_to_file(val: bool) -> None:
 def dir_external_data() -> Path: return Path(_idict['dir_external_data'])
 def set_dir_external_data(val: Path) -> None:
     _idict['dir_external_data'] = str(val)
+    
+def password() -> str: return _idict['password']
+def set_password(val: str) -> None:
+    _idict['password'] = str(val)
 
 with _config_path.open('rt') as conf_file:
     for line in conf_file.readlines():

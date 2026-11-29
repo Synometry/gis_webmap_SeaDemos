@@ -20,6 +20,7 @@ from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.dialects import mssql
 from sqlalchemy.engine import URL
 import geoalchemy2.shape as shp
+import config
 import log
 log.register('Permit DB')
 
@@ -55,6 +56,17 @@ def compile_distance(element, compiler, **kw):
 
 ## Engine construction
 
+def poll_for_pass() -> str:
+    pw = config.password()
+    if pw == 'password':
+        pw = getpass.getpass('Password (not logged): ')
+        resp = ''
+        while not resp.lower() in ['y', 'n']:
+            resp = input('Save password to local config? (Y/N) ')
+            if not resp.lower() in ['y', 'n']: print('Unknown response')
+        if resp.lower() == 'y': config.set_password(pw)
+    return pw
+
 metadata = MetaData()
 
 # system, platform categories
@@ -76,7 +88,7 @@ url_map = {
             'mssql+mssqlpython',
             host='localhost',
             username='sa',
-            password=getpass.getpass('Password (not logged): '),
+            password=poll_for_pass(),
             database='project_permit_db',
             query={
                 'TrustServerCertificate':'yes',
