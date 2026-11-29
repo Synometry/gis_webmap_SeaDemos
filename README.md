@@ -334,9 +334,10 @@ Seven rows are missing location data but provide addresses, which the SDCI adequ
 I added the field "AdjEstCost" for the estimated costs, adjusted for inflation, expressed in Jan, 2026 dollars. The factor of inflation was drawn from BLS historical CPI data.
 ```SQL
 SELECT
-inflation_factors.factor * seattle_permits.estprojectcost as adj_cost
+    inflation_factors.factor * seattle_permits.estprojectcost as adj_cost
 FROM seattle_permits
-LEFT JOIN inflation_factors	ON CONCAT(YEAR(applieddate), FORMAT(MONTH(applieddate), '00')) = inflation_factors.month_id
+LEFT JOIN inflation_factors
+    ON CONCAT(YEAR(applieddate), FORMAT(MONTH(applieddate), '00')) = inflation_factors.month_id
 ```
 
 Aggregation:
