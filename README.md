@@ -8,6 +8,8 @@ Tool-driven project: Aim to use MS SQL, SQLAlchemy, and the ArcGIS suite in the 
 2. Webmap to present data products, elaborate on patterns
 3. Redundant analysis in ArcGIS Pro suite of software
 
+Developed using Visual Studio Code simultaneously on both Windows and Linux, running local installations of SQL Server 2025 Express on both platforms. On Windows, I used SQL Server Management Studio to directly interface with the database, while on Linux, I used Microsoft's SQL extension "SQL Server (mssql)" for VS Code.
+
 {live deployment}
 
 {links to latest downloadable release}
@@ -325,10 +327,9 @@ The script ```sodp_data_script.py``` accesses Seattle permit data using the SODA
 
 The data is requested in csv form (requesting geojson provides no geometry).
 
-Seven rows are missing location data but provide addresses, which the SDCI warns of. I manually pair these with lat/long coordinate pairs from a simple Google Maps search.
+Seven rows are missing location data but provide addresses, which the SDCI adequately warns of. I manually pair these with lat/long coordinate pairs from a simple Google Maps search.
 
-#### Aside:
-> Seattle's Open Data Portal uses the Socrata Querying Language to interpret queries (documented [here](https://dev.socrata.com/docs/functions/#,)). I found the list of functions to be non-exhaustive; examining the urls submitted by the platform's web UI revealed additional functions available for my use, notably the two caseless functions ```caseless_starts_with``` and ```caseless_one_of```.
+> **Aside**: Seattle's Open Data Portal uses the Socrata Querying Language to interpret queries (documented [here](https://dev.socrata.com/docs/functions/#,)). I found the list of functions to be non-exhaustive; examining the urls submitted by the platform's web UI revealed additional functions available for my use, notably the two caseless functions ```caseless_starts_with``` and ```caseless_one_of```.
 
 I added the field "AdjEstCost" for the estimated costs, adjusted for inflation, expressed in Jan, 2026 dollars. The factor of inflation was drawn from BLS historical CPI data.
 ```SQL
@@ -337,6 +338,95 @@ inflation_factors.factor * seattle_permits.estprojectcost as adj_cost
 FROM seattle_permits
 LEFT JOIN inflation_factors	ON CONCAT(YEAR(applieddate), FORMAT(MONTH(applieddate), '00')) = inflation_factors.month_id
 ```
+
+Aggregation:
+
+At this point I was able to aggregate the data by overall year, month, and both time periods for each tract and CRA. I created views for each of those four aggregations I wanted, and added them to an aggregation schema in my database: `project_permit_db.agg`. All of them produce figures for net gain in housing units, total estimated costs, adjusted for inflation, and the average adjusted cost per net housing unit.
+
+The script `aggregation_script.py` handles their creation. It constructs view-creation queries and sqlalchemy metadata objects but defers their execution until prompted.
+
+While greater detail can be found in their respective database sections, these views and their associated queries are described below. Once workshopped, I use the following `SELECT` queries to create their respective views with sqlalchemy Core functions.
+
+**`agg.month_aggregated_view`**:
+Aggregates all permits by the month they were issued. :
+
+```SQL
+SELECT
+    seattle_permits.monthdate AS [month],
+    COUNT(seattle_permits.permitnum) AS permitcount,
+    SUM(seattle_permits.housingunits) AS housingunits_tot,
+    SUM(seattle_permits.adjestcost) AS adjestcost_tot,
+    SUM(seattle_permits.adjestcost) / SUM(seattle_permits.housingunits) AS estcost_pernetunit
+FROM seattle_permits
+GROUP BY seattle_permits.monthdate
+```
+
+**`agg.year_aggregated_view`**: Aggregates all permits by the year they were issued. Identical to aggregation by month, except for the coarser granularity of time. The query varies predictably:
+
+```SQL
+SELECT
+    DATETRUNC(YEAR, seattle_permits.monthdate) AS [year],
+    COUNT(seattle_permits.permitnum) AS permitcount,
+    SUM(seattle_permits.housingunits) AS housingunits_tot,
+    SUM(seattle_permits.adjestcost) AS adjestcost_tot,
+    SUM(seattle_permits.adjestcost) / SUM(seattle_permits.housingunits) AS estcost_pernetunit
+FROM seattle_permits
+GROUP BY DATETRUNC(YEAR, seattle_permits.monthdate)
+```
+
+**`agg.tract_aggregated_view`**: Aggregates all permits by year of issuance and census tract. Its query required common table expressions to guarantee that every combination of tract and year were represented in the resultant view.
+
+```SQL
+WITH yeardates AS (
+    SELECT DISTINCT DATETRUNC(year, month_aggregated_view.[month]) as [year]
+    FROM [project_permit_db].[agg].[month_aggregated_view]
+),
+keys AS (
+    SELECT census_tracts.geoid20, yeardates.[year]
+    FROM [project_permit_db].[dbo].[census_tracts]
+    CROSS JOIN yeardates
+)
+SELECT
+    keys.geoid20 AS id,
+    keys.[year] AS yeardate,
+    COUNT(seattle_permits.permitnum) AS count,
+    COALESCE(SUM(seattle_permits.housingunits), 0) AS housingunits_tot,
+    COALESCE(SUM(seattle_permits.adjestcost), 0) AS adjestcost_tot,
+    SUM(seattle_permits.adjestcost) / NULLIF(SUM(seattle_permits.housingunits), 0) AS cost_per_unit
+FROM keys
+LEFT JOIN project_permit_db.dbo.seattle_permits
+    ON keys.geoid20 = seattle_permits.tractid AND keys.[year] = DATETRUNC(year, seattle_permits.monthdate)
+GROUP BY keys.geoid20, keys.[year]
+```
+
+**`agg.cra_aggregated_view`**: Aggregates all permits by year of issuance and community reporting area. The query I started with took the same form as the prior view aggregating spatially by tract.
+
+```SQL
+WITH yeardates AS (
+    SELECT DISTINCT DATETRUNC(year, month_aggregated_view.[month]) as [year]
+    FROM [project_permit_db].[agg].[month_aggregated_view]
+),
+keys AS (
+    SELECT reporting_areas.geoid20, yeardates.[year]
+    FROM [project_permit_db].[dbo].[reporting_areas]
+    CROSS JOIN yeardates
+)
+SELECT
+    keys.geoid20 AS id,
+    keys.[year] AS yeardate,
+    COUNT(seattle_permits.permitnum) AS count,
+    COALESCE(SUM(seattle_permits.housingunits), 0) AS housingunits_tot,
+    COALESCE(SUM(seattle_permits.adjestcost), 0) AS adjestcost_tot,
+    SUM(seattle_permits.adjestcost) / NULLIF(SUM(seattle_permits.housingunits), 0) AS cost_per_unit
+FROM keys
+LEFT JOIN project_permit_db.dbo.seattle_permits
+    ON keys.geoid20 = seattle_permits.craid AND keys.[year] = DATETRUNC(year, seattle_permits.monthdate)
+GROUP BY keys.geoid20, keys.[year]
+```
+
+The view `month_aggregated_view` is the only one aggregating by month. Trying to do so for tracts or CRAs yielded views with upwards of 3/4s of rows having no data; there have simply not been enough permits to make monthly aggregations interesting or meaningful.
+
+[scratch notes below]
 
 Created field "Status" holding my own status categorization for each permit:
 - Permits with a blank completion date and their date of expiry had lapsed received "Expired - Open"
