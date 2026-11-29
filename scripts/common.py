@@ -39,7 +39,12 @@ def survey_data(data: pd.DataFrame) -> None:
             maxlist.append(np.max(data[c]))
     log(namelist, typelist, maxlist, uniquelist)
     
-
+def get_user_bool(message: str) -> bool:
+    resp = ''
+    while not resp.lower() in ['y', 'n']:
+        resp = input(f'{message} (Y/N) ')
+        if not resp.lower() in ['y', 'n']: print(f'Unknown response \"{resp}\"...')
+    return resp.lower() == 'y'
 
 if __name__ == '__main__':
     print(base_from_url('https://sub.domain.tld/dir/subdir/file.txt'))

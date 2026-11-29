@@ -21,6 +21,7 @@ from sqlalchemy.dialects import mssql
 from sqlalchemy.engine import URL
 import geoalchemy2.shape as shp
 import config
+import common
 import log
 log.register('Permit DB')
 
@@ -58,13 +59,10 @@ def compile_distance(element, compiler, **kw):
 
 def poll_for_pass() -> str:
     pw = config.password()
-    if pw == 'password':
+    if not common.get_user_bool('Use password stored in config.txt?'):
         pw = getpass.getpass('Password (not logged): ')
-        resp = ''
-        while not resp.lower() in ['y', 'n']:
-            resp = input('Save password to local config? (Y/N) ')
-            if not resp.lower() in ['y', 'n']: print('Unknown response')
-        if resp.lower() == 'y': config.set_password(pw)
+        if common.get_user_bool('Save password to local config?'):
+            config.set_password(pw)
     return pw
 
 metadata = MetaData()
