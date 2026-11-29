@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import requests as re
 import pandas as pd
-from sqlalchemy import Table, Column, Integer, Float
+from sqlalchemy import Computed, Date, Table, Column, Integer, Float, func
 from common import base_from_url
 from log import error, register, log
 import permit_db
@@ -21,11 +21,12 @@ t_name = 'inflation_factors'
 inflation_table = Table(
     t_name,
     permit_db.metadata,
-    Column('month_id', Integer, primary_key=True, autoincrement=False),
     Column('year', Integer),
     Column('month', Integer),
     Column('factor', Float)
 )
+comp_col_monthdate = Column('monthdate', Date, Computed(func.datefromparts(inflation_table.c.year, inflation_table.c.month, 1), persisted=True), primary_key=True)
+inflation_table.append_column(comp_col_monthdate)
     
 def reset_tables():
     log(f'Resetting table \"{inflation_table}\"')
@@ -98,8 +99,8 @@ def fetch_data():
     df['factor'] = (base / df['value'])
     # restrict data to study period
     df = df[df['year'].between(2005,2025)]
-    df['month_id'] = df['year'] * 100 + df['period']
-    df = df.rename(columns={'period':'month'})[['month_id', 'year', 'month', 'factor']]
+    # df['month_id'] = df['year'] * 100 + df['period']
+    df = df.rename(columns={'period':'month'})[['year', 'month', 'factor']]
 
     df.to_csv(table_path, float_format='%.3f', index=False)
     log(f'Wrote data to cache @ \"{table_path}\"')
