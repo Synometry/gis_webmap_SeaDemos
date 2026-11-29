@@ -3,12 +3,13 @@
 #
 # Calls each dataset-specific script in sequence
 
-import permit_db
-import config
-import tract_data_script
-import sodp_data_script
+import aggregation_script
 import bls_data_script
+import config
+import permit_db
 import processing_scripts
+import sodp_data_script
+import tract_data_script
 
 def main():
     # Data acquisition
@@ -27,11 +28,13 @@ def main():
     sodp_data_script.fetch_data()
     sodp_data_script.upload_to_db()
 
-    # Adjusting for inflation
+    # Processing
+    # - Adjusting for inflation
     processing_scripts.calculate_adj_est()
-
-    # Calculate spatial relationships
-    processing_scripts.permit_poly_ids()
+    # - Calculate spatial relationships
+    processing_scripts.assign_polyids_to_permits()
+    # Establishing Aggregate Views
+    aggregation_script.setup_db_objects()
 
 if __name__ == '__main__':
     main()

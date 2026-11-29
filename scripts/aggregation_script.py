@@ -107,30 +107,6 @@ create_cra_agg_view = CreateView(cra_agg_sel, cra_agg_view_name, or_replace=True
 
 cra_agg_view = Table(cra_agg_view_name, permit_db.metadata, schema=agg_schema_name)
 
-"""SQL
---By year, by tract
-WITH yeardates AS (
-    SELECT DISTINCT DATETRUNC(year, month_aggregated_view.[month]) as [year]
-    FROM [project_permit_db].[agg].[month_aggregated_view]
-),
-keys AS (
-    SELECT census_tracts.geoid20, yeardates.[year]
-    FROM [project_permit_db].[dbo].[census_tracts]
-    CROSS JOIN yeardates
-)
-SELECT
-    keys.geoid20 AS id,
-    keys.[year] AS yeardate,
-    COUNT(seattle_permits.permitnum) AS count,
-    COALESCE(SUM(seattle_permits.housingunits), 0) AS housingunits_tot,
-    COALESCE(SUM(seattle_permits.adjestcost), 0) AS adjestcost_tot,
-    IIF(COUNT(seattle_permits.permitnum) != 0 AND SUM(seattle_permits.housingunits) > 0, SUM(seattle_permits.adjestcost) / SUM(seattle_permits.housingunits), 0) AS cost_per_unit
-FROM keys
-LEFT JOIN project_permit_db.dbo.seattle_permits
-    ON keys.geoid20 = seattle_permits.tractid AND keys.[year] = DATETRUNC(year, seattle_permits.monthdate)
-GROUP BY keys.geoid20, keys.[year]
-ORDER BY id, yeardate"""
-
 def setup_db_objects():
     log(f'Creating schema \"{agg_schema_name}\"')
     permit_db.create_schema(agg_schema_name, if_not_exists=True)
@@ -142,7 +118,7 @@ def setup_db_objects():
     }
     for k, v in views.items():
         log(f'Creating view \"{k}\"')
-        permit_db.execute(v[0])
+        permit_db._execute(v[0])
         log(f'Preview of view:')
         log(permit_db.table_to_dataframe(v[1]).head(3))
 

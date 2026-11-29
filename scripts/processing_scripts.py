@@ -33,7 +33,7 @@ def calculate_adj_est():
     log(f'Completed calculation of column \"{adj_est_col.name}\"')
 
 # Determine the ids of the polygons that a permit point falls within
-def permit_poly_ids():
+def assign_polyids_to_permits():
     # Stage 1.1 -- attach geoid20's to contained permits
     # Draws from correlated subquery example:
     # https://docs.sqlalchemy.org/en/20/tutorial/data_update.html#correlated-updates
@@ -118,4 +118,4 @@ def permit_poly_ids():
 
 if __name__ == '__main__':
     calculate_adj_est()
-    permit_poly_ids()
+    assign_polyids_to_permits()
