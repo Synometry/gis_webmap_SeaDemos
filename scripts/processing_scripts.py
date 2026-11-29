@@ -14,17 +14,17 @@ register()
 def calculate_adj_est():
     
     perm_table = sodp_data_script.permit_table
-    iss_date_col = perm_table.c.issueddate
+    perm_month_col = perm_table.c.monthdate
     est_cost_col = perm_table.c.estprojectcost
     adj_est_col = perm_table.c.adjestcost
     
     log(f'Calculating column \"{adj_est_col.name}\" of table \"{perm_table}\"')
     
     infl_table = bls_data_script.inflation_table
-    monthid_col = infl_table.c.month_id
+    infl_month_col = infl_table.c.monthdate
     factor_col = infl_table.c.factor
     
-    cond = func.concat(func.year(iss_date_col), func.FORMAT(func.month(iss_date_col), '00')) == monthid_col
+    cond = perm_month_col == infl_month_col
 
     upd = update(perm_table).where(cond).values(adjestcost=est_cost_col * factor_col)
     
