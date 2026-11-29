@@ -114,7 +114,7 @@ def create_schema(schema_name: str, if_not_exists: bool = False) -> None:
 
 ## Table Manipulation
 
-def table_exists(table: Table) -> bool: return inspect(_engine).has_table(table.name)
+def table_exists(table: Table) -> bool: return inspect(_engine).has_table(table.name, schema=table.schema)
 
 def create_table(table_schema: Table):
     log.log(f'Creating table \"{table_schema.name}\"')
@@ -132,7 +132,7 @@ def table_to_dataframe(table_schema: Table, index_col: str | None = None) -> Dat
     if not table_exists(table_schema):
         log.error(f'Fetching failed! No such table named \"{table_schema.name}\"')
         raise ValueError(f'No such table named \"{table_schema.name}\" in database!')
-    return pd.read_sql_table(table_schema.name, _engine, index_col=index_col)
+    return pd.read_sql_table(table_schema.name, _engine, schema=table_schema.schema, index_col=index_col)
 
 def dataframe_to_table(df:DataFrame, table_name:str) -> None:
     log.log(f'Inserting data into database table \"{table_name}\"')

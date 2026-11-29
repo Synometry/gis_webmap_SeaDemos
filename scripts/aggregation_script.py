@@ -74,6 +74,8 @@ tract_agg_sel = select(
 
 create_tract_agg_view = CreateView(tract_agg_sel, tract_agg_view_name, or_replace=True, schema=agg_schema_name)
 
+tract_agg_view = Table(tract_agg_view_name, permit_db.metadata, schema=agg_schema_name)
+
 """SQL
 --By year, by tract
 WITH yeardates AS (
@@ -107,6 +109,7 @@ def setup_db_objects():
     permit_db._execute(create_y_agg_view)
     log(f'Creating view \"{tract_agg_view_name}\"')
     permit_db._execute(create_tract_agg_view)
+    log(permit_db.table_to_dataframe(tract_agg_view).head(5))
 
 if __name__ == '__main__':
     setup_db_objects()
