@@ -43,7 +43,7 @@ y_agg_sel = select(
     func.sum(p_t.c.housingunits).label('housingunits_tot'),
     func.sum(p_t.c.adjestcost).label('adjestcost_tot'),
     (func.sum(p_t.c.adjestcost)/func.sum(p_t.c.housingunits)).label('estcost_pernetunit'),
-).group_by(p_t.c.monthdate)
+).group_by(func.DATETRUNC(text('year'), p_t.c.monthdate))
 
 create_y_agg_view = CreateView(y_agg_sel, y_agg_view_name, or_replace=True, schema=agg_schema_name)
 
