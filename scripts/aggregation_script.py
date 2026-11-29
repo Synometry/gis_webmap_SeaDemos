@@ -22,6 +22,7 @@ register('Aggregation Script')
 ## Data Definitions
 
 log('Building table views')
+
 agg_schema_name = 'agg'
 
 m_agg_view_name = 'month_aggregated_view'
@@ -36,6 +37,7 @@ m_agg_sel = select(
 
 create_m_agg_view = CreateView(m_agg_sel, m_agg_view_name, or_replace=True, schema=agg_schema_name)
 
+m_agg_view = Table(m_agg_view_name, permit_db.metadata, schema=agg_schema_name)
 
 y_agg_view_name = 'year_aggregated_view'
 p_t = sodp_data_script.permit_table
@@ -48,6 +50,8 @@ y_agg_sel = select(
 ).group_by(func.DATETRUNC(text('year'), p_t.c.monthdate))
 
 create_y_agg_view = CreateView(y_agg_sel, y_agg_view_name, or_replace=True, schema=agg_schema_name)
+
+y_agg_view = Table(y_agg_view_name, permit_db.metadata, schema=agg_schema_name)
 
 
 tract_agg_view_name = 'tract_aggregated_view'
@@ -103,13 +107,16 @@ ORDER BY id, yeardate"""
 def setup_db_objects():
     log(f'Creating schema \"{agg_schema_name}\"')
     permit_db.create_schema(agg_schema_name, if_not_exists=True)
-    log(f'Creating view \"{m_agg_view_name}\"')
-    permit_db._execute(create_m_agg_view)
-    log(f'Creating view \"{y_agg_view_name}\"')
-    permit_db._execute(create_y_agg_view)
-    log(f'Creating view \"{tract_agg_view_name}\"')
-    permit_db._execute(create_tract_agg_view)
-    log(permit_db.table_to_dataframe(tract_agg_view).head(5))
+    views = {
+        m_agg_view_name: (create_m_agg_view, m_agg_view),
+        y_agg_view_name: (create_y_agg_view, y_agg_view),
+        tract_agg_view_name: (create_tract_agg_view, tract_agg_view),
+    }
+    for k, v in views.items():
+        log(f'Creating view \"{k}\"')
+        permit_db.execute(v[0])
+        log(f'Preview of view:')
+        log(permit_db.table_to_dataframe(v[1]).head(3))
 
 if __name__ == '__main__':
     setup_db_objects()
