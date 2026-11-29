@@ -165,14 +165,14 @@ FROM census_tracts
 
 ### Table: `inflation_factors`
 
-Each row is a particular month and year. Their corresponding "factors" can be used to calculate the amount of Jan, 2026 dollars for every 1 dollar during that month and year.
+Each row is a particular month and year. A month's corresponding `factor` can be used to calculate the amount of Jan, 2026 dollars for every 1 dollar during that month and year.
 
 |Field|Type|Notes|
 |-|-|-|
-|month_id|int|*unique*; simply the 6-digit year-month combo|
-|year|int||
-|month|int||
-|factor|float||
+|monthdate|date|the year-month combo stored as a date|
+|year|smallint||
+|month|tinyint||
+|factor|float(5)||
 
 ### Table: `seattle_permits`
 
