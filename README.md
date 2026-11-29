@@ -75,7 +75,6 @@ Monthly ratio of dollars to January, 2026 dollars from 2005 to the end of 2025. 
 
 |Name|Description|
 |-|-|
-|month_id|a unique integer for a month in time|
 |year||
 |month|month (1-12)|
 |factor|USD equivalent to Jan, 2026 dollars for that month and year|
@@ -108,7 +107,7 @@ Seattle didn't digitize all permits on record when the database launched. 2005 i
 
 The remaining fields are included as a measure to increase the data available for users to browse.
 
-## `project_pemit_db` - Database Structure
+## `project_permit_db` - Database Structure
 4 tables: `census_tracts`, `reporting_areas`, `inflation_factors`, and `seattle_permits`.
 
 I define the Python-side schema for each of the tables by instantiating the sqlalchemy module's `Table` class. Each table is defined for a selection of the fields I want to capture from the source data, as well I include additional columns for data transformations that will happen further down the line.
@@ -149,7 +148,7 @@ Community reporting areas derived by Seattle city staff from census tracts.
 1. The same caveat for use holds as with the previous table.
 2. These figures are the simple sums of the area's constituent census tract.
 
-I form this table by dissolving polygons from `census_tracts` that share a `gen_alias` value. This was accomplished using the following SQL query, which I translated to SQLAlchemy's Core functions:
+Rather than base this table on the City of Seattle's CRA data file, I form it by dissolving polygons from `census_tracts` that share a `gen_alias` value. Calculating CRAs from census tracts produces a stronger relationship between the two spatial divisions, with the added bonus of an opportunity to demonstrate proficiency with another of SQL's spatial functions. This was accomplished using the following SQL query, which I translated to SQLAlchemy's Core functions:
 
 ```SQL
 --Populate entire table with result of spatial union
