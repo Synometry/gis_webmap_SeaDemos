@@ -48,26 +48,28 @@ y_agg_sel = select(
 create_y_agg_view = CreateView(y_agg_sel, y_agg_view_name, or_replace=True, schema=agg_schema_name)
 
 """SQL
---By month, overall
-SELECT TOP (1000) COUNT([permitnum]) AS permitcount
-      ,SUM([housingunits]) AS housingunits_tot
-      ,AVG(CAST([housingunits] AS FLOAT)) AS housingunits_avg
-      ,SUM([housingunitsremoved]) AS housingunitsremoved_tot
-      ,AVG(CAST([housingunitsremoved] AS FLOAT)) AS housingunitsremoved_avg
-      ,SUM([housingunitsadded]) AS housingunitsadded_tot
-      ,AVG(CAST([housingunitsadded] AS FLOAT)) AS housingunitsadded_avg
-      ,SUM([estprojectcost]) AS estprojectcost_tot
-      ,AVG([estprojectcost]) AS estprojectcost_avg
-      ,SUM([adjestcost]) AS adjestcost_tot
-      ,AVG([adjestcost]) AS adjestcost_avg
-      ,SUM([estprojectcost])/SUM([housingunits]) AS estcost_pernetunit
-      ,SUM([estprojectcost])/SUM([housingunitsgross]) AS estcost_pergrossunit
-      ,SUM([adjestcost])/SUM([housingunits]) AS adjcost_pernetunit
-      ,SUM([adjestcost])/SUM([housingunitsgross]) AS adjcost_perunitgross
-      ,monthdate AS [month]
-  FROM [project_permit_db].[dbo].[seattle_permits]
-  GROUP BY monthdate
-  ORDER BY monthdate ASC"""
+--By year, by tract
+WITH yeardates AS (
+    SELECT DISTINCT DATETRUNC(year, month_aggregated_view.[month]) as [year]
+    FROM [project_permit_db].[agg].[month_aggregated_view]
+),
+keys AS (
+    SELECT census_tracts.geoid20, yeardates.[year]
+    FROM [project_permit_db].[dbo].[census_tracts]
+    CROSS JOIN yeardates
+)
+SELECT
+    keys.geoid20 AS id,
+    keys.[year] AS yeardate,
+    COUNT(seattle_permits.permitnum) AS count,
+    COALESCE(SUM(seattle_permits.housingunits), 0) AS housingunits_tot,
+    COALESCE(SUM(seattle_permits.adjestcost), 0) AS adjestcost_tot,
+    IIF(COUNT(seattle_permits.permitnum) != 0 AND SUM(seattle_permits.housingunits) > 0, SUM(seattle_permits.adjestcost) / SUM(seattle_permits.housingunits), 0) AS cost_per_unit
+FROM keys
+LEFT JOIN project_permit_db.dbo.seattle_permits
+    ON keys.geoid20 = seattle_permits.tractid AND keys.[year] = DATETRUNC(year, seattle_permits.monthdate)
+GROUP BY keys.geoid20, keys.[year]
+ORDER BY id, yeardate"""
 
 def setup_db_objects():
     log(f'Creating schema \"{agg_schema_name}\"')
