@@ -13,6 +13,7 @@ from sqlalchemy import BigInteger, cast, CheckConstraint, Column, CreateView, St
 from geoalchemy2 import Geography, Geometry
 from sqlalchemy.schema import CreateSchema
 import sodp_data_script
+import tract_data_script
 from common import base_from_url, survey_data
 from log import log, register
 import permit_db
@@ -35,6 +36,7 @@ m_agg_sel = select(
 
 create_m_agg_view = CreateView(m_agg_sel, m_agg_view_name, or_replace=True, schema=agg_schema_name)
 
+
 y_agg_view_name = 'year_aggregated_view'
 p_t = sodp_data_script.permit_table
 y_agg_sel = select(
@@ -46,6 +48,31 @@ y_agg_sel = select(
 ).group_by(func.DATETRUNC(text('year'), p_t.c.monthdate))
 
 create_y_agg_view = CreateView(y_agg_sel, y_agg_view_name, or_replace=True, schema=agg_schema_name)
+
+
+tract_agg_view_name = 'tract_aggregated_view'
+p_t = sodp_data_script.permit_table
+t_t = tract_data_script.tract_table
+yeardates_cte = select(
+    func.DATETRUNC(text('year'), p_t.c.monthdate).label('year')
+).distinct().cte('yeardates')
+tract_keys_cte = select(
+    t_t.c.geoid20,
+    yeardates_cte.c.year
+).cte('keys')
+tract_agg_sel = select(
+    tract_keys_cte.c.geoid20.label('tractid'),
+    tract_keys_cte.c.year,
+    func.count(p_t.c.permitnum).label('permitcount'),
+    func.coalesce(func.sum(p_t.c.housingunits), 0).label('housingunits_tot'),
+    func.coalesce(func.sum(p_t.c.adjestcost), 0).label('adjestcost_tot'),
+    (func.sum(p_t.c.adjestcost)/func.sum(p_t.c.housingunits)).label('estcost_pernetunit'), # Null values occur intentionally
+).outerjoin(
+    p_t,
+    (p_t.c.tractid == tract_keys_cte.c.geoid20) & (func.DATETRUNC(text('year'), p_t.c.monthdate) == tract_keys_cte.c.year)
+).group_by(tract_keys_cte.c.geoid20, tract_keys_cte.c.year)
+
+create_tract_agg_view = CreateView(tract_agg_sel, tract_agg_view_name, or_replace=True, schema=agg_schema_name)
 
 """SQL
 --By year, by tract
@@ -78,6 +105,8 @@ def setup_db_objects():
     permit_db._execute(create_m_agg_view)
     log(f'Creating view \"{y_agg_view_name}\"')
     permit_db._execute(create_y_agg_view)
+    log(f'Creating view \"{tract_agg_view_name}\"')
+    permit_db._execute(create_tract_agg_view)
 
 if __name__ == '__main__':
     setup_db_objects()
