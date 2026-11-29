@@ -39,7 +39,7 @@ m_agg_sel = select(
     func.avg(p_t.c.adjestcost).label('adjestcost_avg'),
     (func.sum(p_t.c.adjestcost)/func.sum(p_t.c.housingunits)).label('estcost_pernetunit'),
     (func.sum(p_t.c.adjestcost)/func.sum(p_t.c.housingunitsgross)).label('estcost_perunitgross'),
-    func.format(p_t.c.monthdate, 'yyyy-MM').label('month'),
+    p_t.c.monthdate.label('month'),
 ).group_by(p_t.c.monthdate)
 
 create_m_agg_view = CreateView(m_agg_sel, m_agg_view_name, or_replace=True, schema=agg_schema_name)
@@ -60,7 +60,7 @@ SELECT TOP (1000) COUNT([permitnum]) AS permitcount
       ,SUM([estprojectcost])/SUM([housingunitsgross]) AS estcost_pergrossunit
       ,SUM([adjestcost])/SUM([housingunits]) AS adjcost_pernetunit
       ,SUM([adjestcost])/SUM([housingunitsgross]) AS adjcost_perunitgross
-      ,FORMAT([monthdate], 'yyyy-MM') AS [month]
+      ,monthdate AS [month]
   FROM [project_permit_db].[dbo].[seattle_permits]
   GROUP BY monthdate
   ORDER BY monthdate ASC"""
