@@ -23,11 +23,11 @@ t_name_tracts = 'census_tracts'
 tract_table = Table(
     t_name_tracts,
     permit_db.metadata,
-    Column('geoid20', BigInteger, primary_key=True, autoincrement=False),
+    Column('geoid20', BigInteger, unique=True, index=True, primary_key=True, autoincrement=False),
     Column('gross_acres', Float),
     Column('land_acres', Float),
     Column('water_acres', Float),
-    Column('gen_alias', String(37)),
+    Column('gen_alias', String(37), index=True),
     Column('detl_names', String(114)),
     Column('geometry', Geometry(geometry_type='GEOMETRY', srid=4326)),
     CheckConstraint('geometry.STIsValid() = 1')
@@ -38,7 +38,7 @@ t_name_cra = 'reporting_areas'
 cra_table = Table(
     t_name_cra,
     permit_db.metadata,
-    Column('gen_alias', String(37)),
+    Column('gen_alias', String(37), unique=True),
     Column('geoid20', BigInteger, primary_key=True, autoincrement=False),
     Column('gross_acres', Float),
     Column('land_acres', Float),
