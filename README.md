@@ -116,6 +116,8 @@ These are largely parallel with the dataset listed in the previous Data section,
 
 Sizes of string-type columns, the `N` in `varchar(N)`, were determined from the maximum string lengths of the source fields using the `survey_data()` function in my `common.py` module. For example, the longest community reporting area name is 37 characters long, so the `gen_alias` column is of type `varchar(37)`.
 
+While my analysis relies on the relationships between inflation factors, permits, and both spatial division levels, I don't use any foreign key constraints to substantiate those relationships. Uploading entire tables in sequence as I did breaks the primary utility of foreign keys.
+
 ### Table: `census_tracts`
 
 Officially-designated census tracts for the 2020 census.
