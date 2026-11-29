@@ -63,7 +63,7 @@ permit_table = Table(
     Column('tractid',               BigInteger), # Derived from census_tracts table
     Column('craid',                 BigInteger), # Derived from reporting_areas table
 )
-comp_col_monthdate = Column('monthdate', Date, ForeignKey(bls_data_script.inflation_table.c.monthdate), Computed(func.datetrunc(text('month'), permit_table.c.issueddate), persisted=True))
+comp_col_monthdate = Column('monthdate', Date, Computed(func.datetrunc(text('month'), permit_table.c.issueddate), persisted=True))
 permit_table.append_column(comp_col_monthdate)
 # Omitting CheckConstraint under assumption there's no way to screw up a point
 
