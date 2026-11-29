@@ -57,7 +57,7 @@ def compile_distance(element, compiler, **kw):
 
 ## Engine construction
 
-def poll_for_pass() -> str:
+def _poll_for_pass() -> str:
     pw = config.password()
     if not common.get_user_bool(f'Use password stored in config.txt?'):
         pw = getpass.getpass('Password (not logged): ')
@@ -86,7 +86,7 @@ url_map = {
             'mssql+mssqlpython',
             host='localhost',
             username='sa',
-            password=poll_for_pass(),
+            password=_poll_for_pass(),
             database='project_permit_db',
             query={
                 'TrustServerCertificate':'yes',
