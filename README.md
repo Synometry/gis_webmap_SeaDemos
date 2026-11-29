@@ -3,7 +3,10 @@
 
 Tool-driven project: Aim to use MS SQL, SQLAlchemy, and the ArcGIS suite in the production of an interactible webmap to demonstrate competence.
 
-
+3 components:
+1. Python scripts to reliably download data, upload to local sql server, and direct server-side data analyses
+2. Webmap to present data products, elaborate on patterns
+3. Redundant analysis in ArcGIS Pro suite of software
 
 {live deployment}
 
@@ -327,7 +330,7 @@ Seven rows are missing location data but provide addresses, which the SDCI warns
 #### Aside:
 > Seattle's Open Data Portal uses the Socrata Querying Language to interpret queries (documented [here](https://dev.socrata.com/docs/functions/#,)). I found the list of functions to be non-exhaustive; examining the urls submitted by the platform's web UI revealed additional functions available for my use, notably the two caseless functions ```caseless_starts_with``` and ```caseless_one_of```.
 
-I added the field "AdjEstCost" for the estimated costs, adjusted for inflation, expressed in Jan, 2026 dollars. The factor of inflation drawn from BLS historical CPI data.
+I added the field "AdjEstCost" for the estimated costs, adjusted for inflation, expressed in Jan, 2026 dollars. The factor of inflation was drawn from BLS historical CPI data.
 ```SQL
 SELECT
 inflation_factors.factor * seattle_permits.estprojectcost as adj_cost
@@ -340,7 +343,7 @@ Created field "Status" holding my own status categorization for each permit:
 - Otherwise, the permit's status was assigned "Active" unless the original StatusCurrent field was explicitly "Completed"
 
 
-Address removing "expired" or "marked incomplete" permits, which may have had some work completed anyway.
+Note the intentional avoidance of "expired" or "marked incomplete" permits, which may have had some work completed anyway.
 
 Put these in somewhere:
 - endpoint: ```'https://data.seattle.gov/api/v3/views/76t5-zqzr/query'```
