@@ -29,7 +29,7 @@ tract_table = Table(
     Column('water_acres', Float),
     Column('gen_alias', String(37), index=True),
     Column('detl_names', String(114)),
-    Column('geometry', Geometry(geometry_type='GEOMETRY', srid=4326)),
+    Column('geometry', Geometry(geometry_type='GEOMETRY', srid=4326), unique=True),
     CheckConstraint('geometry.STIsValid() = 1')
 )
     
@@ -43,7 +43,7 @@ cra_table = Table(
     Column('gross_acres', Float),
     Column('land_acres', Float),
     Column('water_acres', Float),
-    Column('geometry', Geometry(geometry_type='GEOMETRY', srid=4326)),
+    Column('geometry', Geometry(geometry_type='GEOMETRY', srid=4326), unique=True),
     CheckConstraint('geometry.STIsValid() = 1')
 )
 

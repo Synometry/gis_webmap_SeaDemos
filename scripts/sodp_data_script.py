@@ -58,7 +58,7 @@ permit_table = Table(
     Column('zoning',                String(25)),
     Column('dwellingunittype',      String(87)),
     Column('housingcategory',       String(23)),
-    Column('geometry',              Geometry(geometry_type='POINT', srid=4326)),
+    Column('geometry',              Geometry(geometry_type='POINT', srid=4326), index=True),
     Column('outside',               Boolean), # Derived from census_tracts table
     Column('tractid',               BigInteger, index=True), # Derived from census_tracts table
     Column('craid',                 BigInteger, index=True), # Derived from reporting_areas table
