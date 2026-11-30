@@ -44,6 +44,9 @@ def export():
     for v_t in view_tables:
         permit_db.download_as_csv(v_t, config.dir_external_data()/f'{v_t.name}')
 
+def figures():
+    ...
+
 if __name__ == '__main__':
     # main()
     export()
