@@ -283,9 +283,16 @@ def spatial_union(table_schema: Table, target_table: Table, groupby: Column | No
 # │ EXPORTS │
 # ╰─────────╯
 
+def download_as_csv(table_schema: Table, target_path: Path) -> None:
+    if '.csv' not in target_path.name: target_path = target_path.with_suffix('.csv')
+    log.log(f'Downloading from table \"{table_schema}\" to \"{target_path}\"')
+    df = table_to_dataframe(table_schema)
+    df.to_csv(target_path, index=False)
+    log.log(f'Data written to \"{target_path}\"')
+
 def download_as_geojson(table_schema: Table, target_path: Path) -> None:
+    if '.geojson' not in target_path.name: target_path = target_path.with_suffix('.geojson')
     log.log(f'Downloading from table \"{table_schema}\" to \"{target_path}\"')
     gdf = table_to_geodataframe(table_schema)
-    target_path.write_text(gdf.to_json())
+    target_path.write_text(gdf.to_json(default=str))
     log.log(f'Data written to \"{target_path}\"')
-    ...

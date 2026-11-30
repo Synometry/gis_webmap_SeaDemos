@@ -36,5 +36,14 @@ def main():
     # Establishing Aggregate Views
     aggregation_script.setup_db_objects()
 
+def export():
+    poly_tables = [tract_data_script.tract_table, tract_data_script.cra_table, sodp_data_script.permit_table]
+    for p_t in poly_tables:
+        permit_db.download_as_geojson(p_t, config.dir_external_data()/f'{p_t.name}')
+    view_tables = [aggregation_script.m_agg_view, aggregation_script.y_agg_view, aggregation_script.tract_agg_view, aggregation_script.cra_agg_view]
+    for v_t in view_tables:
+        permit_db.download_as_csv(v_t, config.dir_external_data()/f'{v_t.name}')
+
 if __name__ == '__main__':
-    main()
+    # main()
+    export()
