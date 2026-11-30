@@ -16,6 +16,7 @@ _config_path.touch()
 _idict = {
     'write_to_file': 'true',
     'dir_external_data': './ext_data',
+    'dir_figures': './main/figures',
     'password': 'password',
     'auto_use_config_password': 'false',
 }
@@ -29,6 +30,10 @@ def set_write_to_file(val: bool) -> None:
 def dir_external_data() -> Path: return Path(_idict['dir_external_data'])
 def set_dir_external_data(val: Path) -> None:
     _idict['dir_external_data'] = str(val)
+    
+def dir_figures() -> Path: return Path(_idict['dir_figures'])
+def set_dir_figures(val: Path) -> None:
+    _idict['dir_figures'] = str(val)
     
 def password() -> str: return _idict['password']
 def set_password(val: str) -> None:
