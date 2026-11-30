@@ -16,7 +16,8 @@ _config_path.touch()
 _idict = {
     'write_to_file': 'true',
     'dir_external_data': './ext_data',
-    'password': 'password'
+    'password': 'password',
+    'auto_use_config_password': 'false',
 }
 
 # Configuration Settings
@@ -32,6 +33,10 @@ def set_dir_external_data(val: Path) -> None:
 def password() -> str: return _idict['password']
 def set_password(val: str) -> None:
     _idict['password'] = str(val)
+
+def auto_use_config_password() -> bool: return str.lower(_idict['auto_use_config_password']) == 'true'
+def set_auto_use_config_password(val: bool) -> None:
+    _idict['auto_use_config_password'] = str(val)
 
 with _config_path.open('rt') as conf_file:
     for line in conf_file.readlines():
