@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import requests as re
 import pandas as pd
-from sqlalchemy import BigInteger, Computed, Date, SmallInteger, Table, Column, Integer, Float, func
+from sqlalchemy import Computed, Date, SmallInteger, Table, Column, Float, func
 from sqlalchemy.dialects.mssql import TINYINT as TinyInteger
 from common import base_from_url
 from log import error, register, log

@@ -12,7 +12,7 @@ import permit_db
 import aggregation_script as agg
 
 def save_fig(filename: str) -> None:
-    plt.savefig((config.dir_figures() / filename).with_suffix('.svg'))
+    plt.savefig((config.dir_figures / filename).with_suffix('.svg'))
 
 def main():
     y_agg_df = permit_db.table_to_dataframe(agg.y_agg_view)

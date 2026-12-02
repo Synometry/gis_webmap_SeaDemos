@@ -6,54 +6,83 @@
 from pathlib import Path
 import atexit
 import types
+from typing import TYPE_CHECKING, Any, Callable, NamedTuple
 import log
 log.register()
 
 _config_path = Path('./scripts/config.txt')
 _config_path.touch()
 
-# raw value dict (doubles as defaults)
-_idict = {
-    'write_to_file': 'true',
-    'dir_external_data': './ext_data',
-    'dir_figures': './main/figures',
-    'password': 'password',
-    'auto_use_config_password': 'false',
+class ConfigEntry[T](NamedTuple):
+    default: T
+    valtype: type[T]
+
+#                          str->val  val->str
+_castmap: dict[type, tuple[Callable, Callable]] = {
+    bool: (
+        lambda s: s.lower() == 'true',
+        lambda b: str(b).lower()
+    ),
 }
 
-# Configuration Settings
-def write_to_file() -> bool: return str.lower(_idict['write_to_file']) == 'true'
-def set_write_to_file(val: bool) -> None:
-    _idict['write_to_file'] = str(val)
-    log.set_write_to_file(val)
-    
-def dir_external_data() -> Path: return Path(_idict['dir_external_data'])
-def set_dir_external_data(val: Path) -> None:
-    _idict['dir_external_data'] = str(val)
-    
-def dir_figures() -> Path: return Path(_idict['dir_figures'])
-def set_dir_figures(val: Path) -> None:
-    _idict['dir_figures'] = str(val)
-    
-def password() -> str: return _idict['password']
-def set_password(val: str) -> None:
-    _idict['password'] = str(val)
+# main dict - names, types, and defaults
+_mdict: dict[str, ConfigEntry] = {
+    'write_to_file':            ConfigEntry[bool](True, bool),
+    'dir_external_data':        ConfigEntry[Path](Path('./ext_data'), Path),
+    'dir_figures':              ConfigEntry[Path](Path('./main/figures'), Path),
+    'password':                 ConfigEntry[str]('password', str),
+    'auto_use_config_password': ConfigEntry[bool](False, bool),
+}
 
-def auto_use_config_password() -> bool: return str.lower(_idict['auto_use_config_password']) == 'true'
-def set_auto_use_config_password(val: bool) -> None:
-    _idict['auto_use_config_password'] = str(val)
+if TYPE_CHECKING:
+    write_to_file: bool
+    set_write_to_file: Callable[[bool], None]
+    dir_external_data: Path
+    set_dir_external_data: Callable[[Path], None]
+    dir_figures: Path
+    set_dir_figures: Callable[[Path], None]
+    password: str
+    set_password: Callable[[str], None]
+    auto_use_config_password: bool
+    set_auto_use_config_password: Callable[[bool], None]
+
+_idict: dict[str, str] = {}
+for k, v in _mdict.items():
+    _idict[k] = _castmap.get(type(v), (type(v), str))[1](v.default)
+
+def __getattr__(name: str) -> Any:
+    func_flag = name.startswith('set_')
+    name = name.removeprefix('set_')
+    if func_flag and name in _idict.keys():
+        def setter(value: Any):
+            _idict[name] = _castmap.get(_mdict[name].valtype, (_mdict[name].valtype, str))[1](value)
+        return setter
+    if name in _idict.keys():
+        return _castmap.get(_mdict[name].valtype, (_mdict[name].valtype, str))[0](_idict[name])
+    raise AttributeError(f'Module \"{__name__}\" has no attribute \"{name}\"')
+
+def __dir__():
+    return [globals().keys()] + [_mdict.keys()] + [f'set_{k}' for k in _mdict.keys()]
 
 with _config_path.open('rt') as conf_file:
     for line in conf_file.readlines():
         key, val = [side.strip('\'\"').strip() for side in line.split(':')]
-        globals()[f'set_{key}'](val)
+        __getattr__(f'set_{key}')(val)
 log.log(f'Loaded configuration from \"{_config_path}\"')
 
-# *unrelated to public function
 def _write_to_file() -> None:
     log.log('Writing config to disk...')
     with _config_path.open('wt') as conf_file:
         conf_file.write('\n'.join([f'{k}: {v}' for k, v in _idict.items()]))
     log.log(f'Saved config to \"{_config_path}\"')
-
 atexit.register(_write_to_file)
+
+if __name__ == '__main__':
+    test_setting = __getattr__('auto_use_config_password')
+    log.log(f'{test_setting=}')
+    setter = __getattr__('set_auto_use_config_password')
+    log.log(setter)
+    setter(not test_setting)
+    test_setting = __getattr__('auto_use_config_password')
+    log.log(f'{test_setting=}')
+    ...

@@ -1,6 +1,5 @@
 # Holden Bailey 2026
 
-from io import StringIO, FileIO
 from pathlib import Path
 from geoalchemy2 import Geometry
 import numpy as np
@@ -8,12 +7,11 @@ import requests as re
 import pandas as pd
 import geopandas as gpd
 from shapely.geometry import Point
-from sqlalchemy import BigInteger, Boolean, Column, Computed, Float, ForeignKey, Integer, \
-    SmallInteger, String, Table, Date, false, func, text
+from sqlalchemy import BigInteger, Boolean, Column, Computed, Float, Integer, \
+    SmallInteger, String, Table, Date, func, text
 from common import survey_data
 from log import log, register, error
 import permit_db
-import bls_data_script
 register('SODP Data Script')
 
 ## Data Definitions

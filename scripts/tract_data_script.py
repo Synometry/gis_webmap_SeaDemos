@@ -1,14 +1,13 @@
 # tract_data_script.py
 # Holden Bailey 2026
 
-from io import StringIO
 from pathlib import Path
 import numpy as np
 import requests as re
 import pandas as pd
 import geopandas as gpd
-from sqlalchemy import BigInteger, CheckConstraint, Column, String, Table, Integer, Float, func
-from geoalchemy2 import Geography, Geometry
+from sqlalchemy import BigInteger, CheckConstraint, Column, String, Table, Float, func
+from geoalchemy2 import Geometry
 from common import base_from_url, survey_data
 from log import log, register
 import permit_db

@@ -58,8 +58,8 @@ def compile_distance(element, compiler, **kw):
 ## Engine construction
 
 def _poll_for_pass() -> str:
-    pw = config.password()
-    if config.auto_use_config_password():
+    pw = config.password
+    if config.auto_use_config_password:
         log.log('Using password from config - modify config.txt if this is undesirable')
         return pw
     if common.get_user_bool(f'Use password stored in config.txt?'):
