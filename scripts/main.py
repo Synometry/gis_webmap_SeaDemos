@@ -48,5 +48,5 @@ def figures():
     ...
 
 if __name__ == '__main__':
-    # main()
-    export()
+    main()
+    # export()

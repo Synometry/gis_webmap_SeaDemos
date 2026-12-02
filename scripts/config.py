@@ -23,6 +23,10 @@ _castmap: dict[type, tuple[Callable, Callable]] = {
         lambda s: s.lower() == 'true',
         lambda b: str(b).lower()
     ),
+    tuple: (
+        lambda s: tuple([float(f.strip()) for f in s.strip('()').split(',')]),
+        lambda t: str(t)
+    ),
 }
 
 # main dict - names, types, and defaults
@@ -32,6 +36,7 @@ _mdict: dict[str, ConfigEntry] = {
     'dir_figures':              ConfigEntry[Path](Path('./main/figures'), Path),
     'password':                 ConfigEntry[str]('password', str),
     'auto_use_config_password': ConfigEntry[bool](False, bool),
+    'primary_color':            ConfigEntry[tuple]((0, 70/255, 173/255), tuple)
 }
 
 if TYPE_CHECKING:
@@ -45,6 +50,8 @@ if TYPE_CHECKING:
     set_password: Callable[[str], None]
     auto_use_config_password: bool
     set_auto_use_config_password: Callable[[bool], None]
+    primary_color: tuple[float, float, float]
+    set_primary_color: Callable[[tuple[float, float, float]], None]
 
 _idict: dict[str, str] = {}
 for k, v in _mdict.items():
