@@ -36,10 +36,12 @@ _mdict: dict[str, ConfigEntry] = {
     'dir_figures':              ConfigEntry[Path](Path('./main/figures'), Path),
     'password':                 ConfigEntry[str]('password', str),
     'auto_use_config_password': ConfigEntry[bool](False, bool),
-    'primary_color':            ConfigEntry[tuple]((0, 70/255, 173/255), tuple)
+    'primary_color':            ConfigEntry[tuple]((0, 70/255, 173/255), tuple),
+    'screen_dpi':               ConfigEntry[float](100, float),
 }
 
 if TYPE_CHECKING:
+    # Populates IDE suggestions with dynamic config fields - exclusively for my convenience
     write_to_file: bool
     set_write_to_file: Callable[[bool], None]
     dir_external_data: Path
@@ -52,6 +54,8 @@ if TYPE_CHECKING:
     set_auto_use_config_password: Callable[[bool], None]
     primary_color: tuple[float, float, float]
     set_primary_color: Callable[[tuple[float, float, float]], None]
+    screen_dpi: float
+    set_screen_dpi: Callable[[float], None]
 
 _idict: dict[str, str] = {}
 for k, v in _mdict.items():

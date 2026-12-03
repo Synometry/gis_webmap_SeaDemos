@@ -12,13 +12,12 @@ from matplotlib.ticker import Formatter, FuncFormatter, StrMethodFormatter
 import pandas as pd
 import seaborn as sns
 import config
+from log import log
 import permit_db
 import aggregation_script as agg
 
-screen_dpi = 81.485411140583554376657824933687
-
 def save_fig(filename: str) -> None:
-    plt.savefig((config.dir_figures / filename).with_suffix('.svg'))
+    plt.savefig((config.dir_figures / filename).with_suffix('.png'))
 
 def _height_from_w(w: float) -> float:
     return w/16*9
@@ -33,7 +32,7 @@ def main():
     y_agg_df = permit_db.table_to_dataframe(agg.y_agg_view)
     # data prep
     y_agg_df['year'] = y_agg_df['year'].dt.year
-    fig, ax = plt.subplots(figsize=(w, _height_from_w(w)), dpi=screen_dpi)
+    fig, ax = plt.subplots(figsize=(w, _height_from_w(w)), dpi=config.screen_dpi * 2)
     ax.xaxis.set_label_text('Year')
     fig.subplots_adjust(bottom=credit_gap)
     credit_text = fig.text(
@@ -57,20 +56,20 @@ def main():
     comma_int_strfmt = StrMethodFormatter('{x:,.0f}')
     y_agg_plot(
         'Permit Count by Year',
-        'counting issued master building permits',
+        'counting issued master building permits with intention to change housing units',
         'permitcount',
         'Count',
         comma_int_strfmt,
-        ['Data: Seattle Department of Construction & Inspections'],
+        ['Permits: Seattle Department of Construction & Inspections'],
         'year_agg_count'
     )
     y_agg_plot(
         'Net Housing Unit Gain by Year',
         '',
         'housingunits_tot',
-        'Total',
+        'Total Units',
         comma_int_strfmt,
-        ['Data: Seattle Department of Construction & Inspections'],
+        ['Permits: Seattle Department of Construction & Inspections'],
         'year_agg_units'
     )
     curr_billions = FuncFormatter(lambda n, pos: f'${(n/1000000000):,g}' + ('B' if n != 0 else ''))
@@ -87,7 +86,7 @@ def main():
     curr_thousands = FuncFormatter(lambda n, pos: f'${(n//1000):,g}' + ('k' if n != 0 else ''))
     y_agg_plot(
         'Est. Cost per Unit Gain by Year',
-        'in January, 2026 dollars',
+        'in January, 2026 dollars / Housing Unit',
         'estcost_pernetunit',
         'Cost / Unit',
         curr_thousands,
@@ -95,36 +94,73 @@ def main():
          'Monthly CPI: Bureau of Labor Statistics'],
         'year_agg_costperunit'
     )
-    # adjestcost_tot  estcost_pernetunit
     
     # Monthly Aggregates
     m_agg_df = permit_db.table_to_dataframe(agg.m_agg_view).sort_values('month')
     # data prep
-    fig, ax = plt.subplots(figsize=(w, _height_from_w(w)), dpi=screen_dpi)
-    proj_row = m_agg_df.iloc[[-1]]
+    proj_row = m_agg_df.iloc[[-1]] # projecting data out one row at the end, so that the resulting figure isn't hiding the last row of data
     proj_row['month'] = proj_row['month'] + pd.Timedelta(days=proj_row['month'].dt.days_in_month.iloc[0])
     bar_display_data = pd.concat([m_agg_df, proj_row], ignore_index=True)
-    ax.fill_between(bar_display_data['month'], 0, bar_display_data['permitcount'], step='post', color=config.primary_color, linewidth=0)
-    ax.set_ylim(0)
     ax.margins(x=0.001)
     ax.xaxis.set_major_formatter(DateFormatter('%Y'))
     yrs = m_agg_df.loc[(m_agg_df['month'].dt.month == 1), 'month']
     lbl = yrs.dt.strftime('%Y')
     lbl = [l if i%2==0 else '' for i, l in enumerate(lbl)]
     plt.xticks(yrs, lbl)
-    fig.suptitle('Permit Count by Month', fontsize=13, weight='bold')
-    ax.set_title('counting issued master building permits', fontsize=11, color='gray')
     ax.xaxis.set_label_text('Year') # still labeling by year
-    ax.yaxis.set_label_text('Count')
-    fig.subplots_adjust(bottom=credit_gap)
-    fig.text(
-        1 - credit_margins, credit_margins, '© Holden Bailey 2026 | Data: Seattle Department of Construction & Inspections',
-        ha='right',
-        va='bottom',
-        fontsize=7
+    
+    def m_agg_plot(title:str, subtitle:str, y_col:pd.Series, y_label:str, y_fmt:Formatter, credit_strs:list[str], output_name:str) -> None:
+        fig.suptitle(title, fontsize=13, weight='bold')
+        ax.set_title(subtitle, fontsize=11, color='gray')
+        ax.yaxis.set_label_text(y_label)
+        ax.yaxis.set_major_formatter(y_fmt)
+        credit_text.set_text(credit_str_builder(*credit_strs))
+        data_shape = ax.fill_between(bar_display_data['month'], 0, y_col, step='post', color=config.primary_color, linewidth=0)
+        ax.relim(True)
+        ax.set_ylim(0)
+        save_fig(output_name)
+        data_shape.remove()
+        ax.autoscale(True)
+    
+    m_agg_plot(
+        'Permit Count by Month',
+        'counting issued master building permits with intention to change housing units',
+        bar_display_data['permitcount'],
+        'Count',
+        comma_int_strfmt,
+        ['Permits: Seattle Department of Construction & Inspections'],
+        'month_agg_count'
     )
-    save_fig('month_agg_count')
-    ...
+    m_agg_plot(
+        'Net Housing Unit Gain by Month',
+        '',
+        bar_display_data['housingunits_tot'],
+        'Total Units',
+        comma_int_strfmt,
+        ['Permits: Seattle Department of Construction & Inspections'],
+        'month_agg_units'
+    )
+    curr_millions = FuncFormatter(lambda n, pos: f'${(n/1000000):,g}' + ('M' if n != 0 else ''))
+    m_agg_plot(
+        'Total Est. Cost of Permitted Work by Month',
+        'in January, 2026 dollars',
+        bar_display_data['adjestcost_tot'],
+        'Total Estimated Cost',
+        curr_millions,
+        ['Permits: Seattle Department of Construction & Inspections',
+         'Monthly CPI: Bureau of Labor Statistics'],
+        'month_agg_cost'
+    )
+    m_agg_plot(
+        'Est. Cost per Unit Gain by Month',
+        'in January, 2026 dollars / Net Housing Unit',
+        bar_display_data['estcost_pernetunit'],
+        'Cost / Unit',
+        curr_thousands,
+        ['Permits: Seattle Department of Construction & Inspections',
+         'Monthly CPI: Bureau of Labor Statistics'],
+        'month_agg_costperunit'
+    )
 
 if __name__ == '__main__':
     main()
