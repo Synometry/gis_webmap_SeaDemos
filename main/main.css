@@ -1,25 +1,45 @@
 body {
-    height: 100vh;
+    /* height: 100vh; */
     margin: 0;
     padding: 0;
 }
 main {
     display: flex;
-    flex-direction: row;
-    justify-content: stretch;
+    flex-direction: column;
+    justify-content: start;
     align-items: stretch;
-    height: 100%;
+    /* height: 100%; */
+}
+#header-block {
+    position: sticky;
+    height: 80px;
+    top: 0;
+    padding-left: 3vw;
+    background-color: rgba(51, 100, 156, .50);
+}
+#footer-block {
+    position: sticky;
+    height: 50px;
+    bottom: 0;
+    background-color: rgba(51, 100, 156, 1);
+}
+#mid-block {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: start;
+    justify-content: start;
 }
 #side-panel {
     display: flex;
     flex-direction: column;
-    justify-content: stretch;
+    justify-content: start;
     align-items: stretch;
-    position: relative;
+    position: sticky;
+    top: 7vh;
+    left: 0;
     padding: 10px;
-    min-width: 1vmin;
 }
-
 #side-panel>button {
     margin: 1.5vmin 0 0 1vmin;
     max-width: 22vmin;
@@ -40,7 +60,7 @@ main {
 #side-panel>button:hover {
     color: rgb(72, 141, 219);
 }
-#side-panel>div#section-selector {
+#section-selector {
     visibility: hidden;
     position: absolute;
     background-color: rgb(193, 218, 235);
@@ -52,7 +72,29 @@ main {
     transition: height .5s ease-in-out, width .5s ease-in-out, top .5s ease-in-out, left .5s ease-in-out;
 }
 #main-panel {
-    flex: 1;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     padding: 10px;
     background-color: white;
+}
+#section-map {
+    position: sticky;
+    top: 90px;
+    display: flex;
+    flex-direction: column;
+    justify-items: stretch;
+    align-items: stretch;
+    flex-grow: 1;
+    align-self: flex-end;
+    height: calc(100vh - 150px);
+}
+#map-frame {
+    flex-grow: 1;
+    background-color: purple;
+}
+
+#map-legend {
+    padding: 5px;
 }
