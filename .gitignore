@@ -3,5 +3,6 @@
 /.venv/*
 __pycache__/
 config.txt
+mapbox_universal.token
 *.afdesign~lock~
 !.gitkeep

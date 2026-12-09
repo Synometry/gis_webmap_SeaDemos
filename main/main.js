@@ -25,6 +25,21 @@ function _(className) { return document.getElementsByClassName(className)[0]; }
  */
 function _a(className) { return document.getElementsByClassName(className); }
 
+/**
+ * 
+ * @param {string} path
+ * @returns {string} 
+ */
+async function fetchText(path) {
+    try {
+        const response = await fetch(path);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return await response.text();
+    } catch (error) {
+        console.error(`Could not load file at \'${path}\':`, error);
+    }
+}
+
 function getSelectedSection() {
     return document.querySelector("#side-panel>button.selected");
 }
@@ -61,13 +76,18 @@ Array.from(_a("section-button")).forEach(element => {
 });
 updateSectionSelectionDiv();
 
-const map = new mapboxgl.Map({
-    accessToken: '',
-    container: 'map', // container ID
-    style: 'mapbox://styles/mapbox/satellite-v9', // style URL
-    zoom: 10.5, // starting zoom
-    center: [-122.3626438965025, 47.623469940234047] // starting center
-});
+let map = null;
+async function initMap() {
+    const token = await fetchText('./mapbox_universal.token')
+    map = new mapboxgl.Map({
+        accessToken: token,
+        container: 'map', // container ID
+        style: 'mapbox://styles/mapbox/satellite-v9', // style URL
+        zoom: 10.5, // starting zoom
+        center: [-122.3626438965025, 47.623469940234047] // starting center
+    });
+}
+initMap();
 
 document.addEventListener('DOMContentLoaded', () => {
     // params = new URLSearchParams(window.location.search);
@@ -84,6 +104,6 @@ window.addEventListener('scroll', () => {
 })
 
 const resizeObserver = new ResizeObserver(() => {
-    map.resize();
+    if (map) map.resize();
 })
 resizeObserver.observe($('map'));
