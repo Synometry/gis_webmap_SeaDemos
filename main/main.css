@@ -1,5 +1,15 @@
+@property --scroller-w {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+}
+html {
+    container-type: inline-size;
+}
 body {
     /* height: 100vh; */
+    /* https://css-tip.com/width-scrollbar/ */
+    --scroller-w: calc(100vw - 100cqw);
     margin: 0;
     padding: 0;
 }
@@ -15,7 +25,8 @@ main {
     height: 80px;
     top: 0;
     padding-left: 3vw;
-    background-color: rgba(51, 100, 156, .50);
+    background-color: rgba(51, 100, 156, 1);
+    /* background-color: rgba(51, 100, 156, .50); */
 }
 #footer-block {
     position: sticky;
@@ -36,21 +47,20 @@ main {
     justify-content: start;
     align-items: stretch;
     position: sticky;
-    top: 7vh;
-    left: 0;
+    top: 80px;
+    width: 150px;
     padding: 10px;
+    flex-shrink: 0;
 }
 #side-panel>button {
-    margin: 1.5vmin 0 0 1vmin;
-    max-width: 22vmin;
-    min-height: 4.25vmin;
+    margin: 1.5vh 0 0 7px;
+    max-width: 143px;
     color: rgb(122, 139, 145);
-    font-size: 2.5vmin;
+    font-size: 1rem;
     font-weight: bold;
     text-transform: uppercase;
     text-align: left;
     background: none;
-    /* background-color: white; */
     border: none;
     cursor: pointer;
 }
@@ -72,29 +82,47 @@ main {
     transition: height .5s ease-in-out, width .5s ease-in-out, top .5s ease-in-out, left .5s ease-in-out;
 }
 #main-panel {
-    flex-grow: 1;
+    /* flex-grow: 1; */
     display: flex;
     flex-direction: column;
     align-items: center;
     padding: 10px;
     background-color: white;
 }
+section {
+    scroll-margin-top: 90px;
+}
 #section-map {
+    container-type: scroll-state;
     position: sticky;
     top: 90px;
     display: flex;
     flex-direction: column;
     justify-items: stretch;
     align-items: stretch;
-    flex-grow: 1;
     align-self: flex-end;
+    width: calc(100vw - 190px - var(--scroller-w));
     height: calc(100vh - 150px);
+    transition: width ease-out 150ms;
+}
+#section-map.stuck {
+    width: calc(50% - 5px);
 }
 #map-frame {
+    display: flex;
+    flex-direction: row;
     flex-grow: 1;
     background-color: purple;
+}
+#map {
+    flex-grow: 1;
 }
 
 #map-legend {
     padding: 5px;
+}
+
+#section-story {
+    align-self: flex-start;
+    width: calc(50% - 5px);
 }

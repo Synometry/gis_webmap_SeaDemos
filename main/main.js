@@ -46,17 +46,44 @@ function deselectSection() {
     getSelectedSection().classList.remove("selected");
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    Array.from(_a("section-button")).forEach(element => {
-        element.addEventListener('click', (e) => {
-            deselectSection();
-            e.currentTarget.classList.add("selected");
-            updateSectionSelectionDiv();
+Array.from(_a("section-button")).forEach(element => {
+    element.addEventListener('click', (e) => {
+        deselectSection();
+        e.currentTarget.classList.add("selected");
+        updateSectionSelectionDiv();
+
+        const eTargetSection = $(e.currentTarget.dataset.sectionId)
+        eTargetSection.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
         });
     });
-    updateSectionSelectionDiv();
+});
+updateSectionSelectionDiv();
+
+const map = new mapboxgl.Map({
+    accessToken: '',
+    container: 'map', // container ID
+    style: 'mapbox://styles/mapbox/satellite-v9', // style URL
+    zoom: 10.5, // starting zoom
+    center: [-122.3626438965025, 47.623469940234047] // starting center
+});
+
+document.addEventListener('DOMContentLoaded', () => {
     // params = new URLSearchParams(window.location.search);
     // if (params.has('projectid')) {
     //     loadProject(params.get('projectid'));
     // }
 });
+
+const eSectionMap = $('section-map');
+window.addEventListener('scroll', () => {
+    const stickyTop = parseInt(window.getComputedStyle(eSectionMap).top);
+    const currentTop = eSectionMap.getBoundingClientRect().top;
+    eSectionMap.classList.toggle('stuck', currentTop <= stickyTop);
+})
+
+const resizeObserver = new ResizeObserver(() => {
+    map.resize();
+})
+resizeObserver.observe($('map'));
