@@ -3,6 +3,7 @@
     inherits: true;
     initial-value: 0px;
 }
+
 * {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
@@ -99,22 +100,25 @@ h3 {
     transition: height .5s ease-in-out, width .5s ease-in-out, top .5s ease-in-out, left .5s ease-in-out;
 }
 #main-panel {
-    /* flex-grow: 1; */
+    flex: 5;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 10px;
     background-color: white;
+}
+#main-panel>* {
+    margin-left: 10px;
+    margin-right: 10px;
 }
 section {
     scroll-margin-top: 90px;
 }
 section h3 {
     margin-top: 20px;
+    text-transform: uppercase;
 }
 section>p {
     text-align: justify;
-    margin-right: 100px;
     /* margin-right: clamp(10px, 5vw * 2vw, 50px); */
 }
 section>p:not(:first-of-type) {
@@ -129,35 +133,67 @@ section>p>span {
 }
 #section-map {
     container-type: scroll-state;
-    position: sticky;
-    top: 90px;
     display: flex;
     flex-direction: column;
     justify-items: stretch;
     align-items: stretch;
     align-self: flex-end;
-    width: calc(100vw - 190px - var(--scroller-w));
-    height: calc(100vh - 150px);
+    /* width: calc(100vw - 190px - var(--scroller-w)); */
     transition: width ease-out 150ms;
 }
-#section-map.stuck {
-    width: calc(50% - 5px);
+#map-panel {
+    flex: 3;
+    position: sticky;
+    top: 80px;
+    height: calc(100vh - 130px);
+    width: calc((100vw - 170px)/3);
 }
-#map-frame {
-    display: flex;
-    flex-direction: row;
-    flex-grow: 1;
-    background-color: purple;
+#map-frame, #map {
+    height: 100%;
+    width: 100%;
+}
+/* #map-frame>* {
+    pointer-events: none;
 }
 #map {
-    flex-grow: 1;
-}
-
+    pointer-events: auto;
+} */
 #map-legend {
-    padding: 5px;
+    position: absolute;
+    top: 50%;
+    /* https://css-tricks.com/centering-css-complete-guide/ */
+    transform: translateY(-50%);
+    right: 0;
+    width: 50px;
+    height: 50px;
+    background-color: rgba(0, 0, 0, .5);
 }
-
+#map-exp-button {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 25px;
+    height: 100%;
+    opacity: 70%;
+    background: transparent;
+    /* Approx. spherical distribution peaking at 80/255 L, formatted in https://cssgradient.io/ */
+    background: linear-gradient(90deg,
+    rgb(0, 0, 0) 0%,
+    rgb(48, 48, 48) 10%,
+    rgb(64, 64, 64) 20%,
+    rgb(74, 74, 74) 30%,
+    rgb(79, 79, 79) 50%,
+    rgb(74, 74, 74) 70%,
+    rgb(64, 64, 64) 80%,
+    rgb(48, 48, 48) 90%,
+    rgb(0, 0, 0) 100%);
+    border: none;
+}
+#map-exp-button:hover {
+    opacity: 90%;
+    cursor: pointer;
+}
 #section-story {
     align-self: flex-start;
-    width: calc(50% - 5px);
+    /* width: calc(50% - 5px); */
 }
