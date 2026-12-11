@@ -3,11 +3,13 @@
     inherits: true;
     initial-value: 0px;
 }
+* {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
 html {
     container-type: inline-size;
 }
 body {
-    /* height: 100vh; */
     /* https://css-tip.com/width-scrollbar/ */
     --scroller-w: calc(100vw - 100cqw);
     margin: 0;
@@ -18,21 +20,36 @@ main {
     flex-direction: column;
     justify-content: start;
     align-items: stretch;
-    /* height: 100%; */
+}
+h1 {
+    margin: 0px 10px;
+}
+h3 {
+    margin: 0px 20px;
+    font-style: italic;
+    font-weight: 500;
 }
 #header-block {
     position: sticky;
     height: 80px;
     top: 0;
     padding-left: 3vw;
-    background-color: rgba(51, 100, 156, 1);
+    background-color: rgba(99, 177, 229, 1);
     /* background-color: rgba(51, 100, 156, .50); */
+}
+#header-block>h3 {
+    font-size: .9rem;
 }
 #footer-block {
     position: sticky;
     height: 50px;
     bottom: 0;
-    background-color: rgba(51, 100, 156, 1);
+    background-color: rgba(0, 70, 173, 1);
+    font-weight: bold;
+    color: white;
+}
+#footer-block>p {
+    margin-left: 20px;
 }
 #mid-block {
     flex-grow: 1;
@@ -91,6 +108,24 @@ main {
 }
 section {
     scroll-margin-top: 90px;
+}
+section h3 {
+    margin-top: 20px;
+}
+section>p {
+    text-align: justify;
+    margin-right: 100px;
+    /* margin-right: clamp(10px, 5vw * 2vw, 50px); */
+}
+section>p:not(:first-of-type) {
+    text-indent: 30px;
+}
+section>p>span {
+    text-transform: uppercase;
+    margin: -12px 6px -10px -2px;
+    font-weight: 400;
+    font-size: 48px;
+    float: left;
 }
 #section-map {
     container-type: scroll-state;
