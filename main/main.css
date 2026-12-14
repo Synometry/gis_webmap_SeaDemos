@@ -143,21 +143,26 @@ section>p>span {
 }
 #map-panel {
     flex: 3;
+    /* display: flex;
+    flex-direction: row;
+    justify-content: flex-end; */
     position: sticky;
     top: 80px;
     height: calc(100vh - 130px);
     width: calc((100vw - 170px)/3);
 }
 #map-frame, #map {
+    position: absolute;
+    right: 0;
     height: 100%;
     width: 100%;
 }
-/* #map-frame>* {
-    pointer-events: none;
+#map-frame {
+    transition: width .1s ease-in;
 }
-#map {
-    pointer-events: auto;
-} */
+#map-frame.expanded {
+    width: calc(100vh - 130px);
+}
 #map-legend {
     position: absolute;
     top: 50%;
@@ -192,6 +197,9 @@ section>p>span {
 #map-exp-button:hover {
     opacity: 90%;
     cursor: pointer;
+}
+#map-frame.expanded>#map-exp-button>img {
+    transform: scaleX(-1);
 }
 #section-story {
     align-self: flex-start;

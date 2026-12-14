@@ -76,6 +76,10 @@ Array.from(_a("section-button")).forEach(element => {
 });
 updateSectionSelectionDiv();
 
+$('map-exp-button').addEventListener('click', (e) => {
+    $('map-frame').classList.toggle("expanded");
+});
+
 let map = null;
 async function initMap() {
     const token = await fetchText('./mapbox_universal.token')
