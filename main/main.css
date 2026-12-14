@@ -4,6 +4,19 @@
     initial-value: 0px;
 }
 
+/* COMMON */
+.fcol {
+    display: flex;
+    flex-direction: column;
+}
+.frow {
+    display: flex;
+    flex-direction: row;
+}
+
+:root {
+    --map-text-color: rgb(230, 230, 230);
+}
 * {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
@@ -163,16 +176,6 @@ section>p>span {
 #map-frame.expanded {
     width: calc(100vh - 130px);
 }
-#map-legend {
-    position: absolute;
-    top: 50%;
-    /* https://css-tricks.com/centering-css-complete-guide/ */
-    transform: translateY(-50%);
-    right: 0;
-    width: 50px;
-    height: 50px;
-    background-color: rgba(0, 0, 0, .5);
-}
 #map-exp-button {
     position: absolute;
     top: 0;
@@ -204,4 +207,34 @@ section>p>span {
 #section-story {
     align-self: flex-start;
     /* width: calc(50% - 5px); */
+}
+#map-legend {
+    position: absolute;
+    top: 50%;
+    /* https://css-tricks.com/centering-css-complete-guide/ */
+    transform: translateY(-50%);
+    right: 0;
+    padding: 10px;
+    color: var(--map-text-color);
+    background-color: rgba(0, 0, 0, .5);
+}
+#map-legend>label {
+    display: inline-block;
+}
+#map-legend>*:not(:last-child) {
+    margin-bottom: 15px;
+}
+#legend-spatial-group {
+    position: relative;
+    padding: 5px;
+    padding-top: 10px;
+    border: 2px solid var(--map-text-color);
+    border-top: none;
+}
+#legend-spatial-group>p:first-child {
+    position: absolute;
+    font-size: 10pt;
+    margin: 0;
+    top: 0;
+    transform: translateY(-50%);
 }

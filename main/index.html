@@ -44,7 +44,19 @@
                 <div id="map-frame">
                     <div id="map"></div>
                     <div id="map-legend">
-    
+                        <!-- <fieldset>
+                            <legend></legend>
+                        </fieldset> -->
+                        <label>
+                            <input type="checkbox"/>
+                            Display reporting area labels
+                        </label>
+                        <div id="legend-spatial-group" class="fcol">
+                            <p class="border-label">Spatial Divisions</p>
+                            <label><input type="radio" name="spatial-div"/>Permits (Points)</label>
+                            <label><input type="radio" name="spatial-div"/>Municipal Census Tracts</label>
+                            <label><input type="radio" name="spatial-div"/>Community Reporting Areas</label>
+                        </div>
                     </div>
                     <button id="map-exp-button">
                         <img src=".\assets\icons\warrow.svg"/>
