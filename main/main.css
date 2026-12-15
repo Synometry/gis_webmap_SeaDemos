@@ -233,8 +233,17 @@ section>p>span {
 }
 #legend-spatial-group>p:first-child {
     position: absolute;
-    font-size: 10pt;
     margin: 0;
     top: 0;
     transform: translateY(-50%);
+}
+.legend-sublabel {
+    font-size: 10pt;
+}
+#legend-time-range-container {
+    position: relative;
+}
+#legend-time-range-low {
+    position: absolute;
+    height: 0;
 }

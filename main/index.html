@@ -52,10 +52,19 @@
                             Display reporting area labels
                         </label>
                         <div id="legend-spatial-group" class="fcol">
-                            <p class="border-label">Spatial Divisions</p>
+                            <p class="border-label" class="legend-sublabel">Spatial Divisions</p>
                             <label><input type="radio" name="spatial-div"/>Permits (Points)</label>
                             <label><input type="radio" name="spatial-div"/>Municipal Census Tracts</label>
                             <label><input type="radio" name="spatial-div"/>Community Reporting Areas</label>
+                        </div>
+                        <label>Time Range</label>
+                        <div id="legend-time-container" class="frow">
+                            <input type="number" id="legend-time-field-low" class="legend-time-field"/>
+                            <div id="legend-time-range-container" class="fcol">
+                                <input type="range" id="legend-time-range-low" class="legend-time-range"/>
+                                <input type="range" id="legend-time-range-high" class="legend-time-range"/>
+                            </div>
+                            <input type="number" id="legend-time-field-high" class="legend-time-field"/>
                         </div>
                     </div>
                     <button id="map-exp-button">
