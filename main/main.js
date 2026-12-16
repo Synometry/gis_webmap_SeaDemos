@@ -134,7 +134,7 @@ function adjustLegendTimeSliderBG() {
     slider.style.background = `linear-gradient(
     to right,
     var(--color-BG1) 0% ${stop1}%,
-    var(--color-1) ${stop1}% ${stop2}%,
+    var(--color-2) ${stop1}% ${stop2}%,
     var(--color-BG1) ${stop2}% 100%)`;
 }
 
