@@ -251,21 +251,16 @@ section>p>span {
     color: var(--map-text-color);
     background-color: rgba(0, 0, 0, .5);
     overscroll-behavior: none;
-    /* pointer-events: none; */
 }
-/* #map-legend * {
-    pointer-events: auto;
-} */
+#map-legend label {
+    display: inline-flex;
+    align-items: center;
+}
 #map-legend>label {
     display: inline-block;
 }
 #map-legend>*:not(:last-child) {
     margin-bottom: 15px;
-}
-#legend-spatial-container {
-    position: relative;
-    /* border: 2px solid var(--map-text-color); */
-    border-top: none;
 }
 .legend-sublabel {
     margin: 0px;
@@ -280,12 +275,11 @@ section>p>span {
     -webkit-appearance: none;
     appearance: none;
     background: transparent;
-    margin: 3px 7px 2px 0px;
-    height: 4.8px;
-    width: 4.8px;
+    margin: 3px 7px 2px 5px;
+    height: 5px;
+    width: 5px;
     outline: 2px solid var(--color-2);
     outline-offset: 2.5px;
-    /* border: solid 2px var(--color-2); */
     border-radius: 50%;
 }
 #map-legend *[type="radio"]:hover {
@@ -297,11 +291,33 @@ section>p>span {
 #map-legend *[type="checkbox"] {
     -webkit-appearance: none;
     appearance: none;
-    height: 10px;
-    width: 10px;
+    position: relative;
+    height: 15px;
+    width: 25px;
+    margin: 0px 3px 0px 0px;
     background: transparent;
     border: 2px solid var(--color-2);
-    border-radius: 3px;
+    border-radius: 7.5px;
+}
+#map-legend *[type="checkbox"]::before {
+    content: "";
+    position: absolute;
+    margin: 0 2px;
+    top: 50%;
+    left: 0;
+    transform: translateY(-53%);
+    height: 8px;
+    width: 8px;
+    background-color: var(--map-sublabel-color);
+    border-radius: 50%;
+    transition: left 200ms ease-in, background-color 200ms ease-in;
+}
+#map-legend *[type="checkbox"]:checked::before {
+    left: 9px;
+    background-color: var(--color-2);
+}
+#map-legend *[type="checkbox"]:hover {
+    border-color: var(--map-text-color);
 }
 #legend-color-selector {
     font-size: 10pt;
@@ -351,9 +367,9 @@ section>p>span {
 .legend-time-range::-webkit-slider-thumb {
     -webkit-appearance: none;
     pointer-events: all;
-    width: 15px;
+    width: 5px;
     height: 15px;
-    border-radius: 50%;
+    border-radius: 1.5px;
     background-color: var(--color-2);
     cursor: pointer;
 }
