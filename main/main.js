@@ -72,6 +72,7 @@ Array.from(_a("section-button")).forEach(element => {
             behavior: "smooth",
             block: "start"
         });
+        if ($('map-frame').classList.contains("expanded")) $('map-frame').classList.remove("expanded");
     });
 });
 updateSectionSelectionDiv();

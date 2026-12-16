@@ -20,6 +20,7 @@
     --color-2: rgb(99, 177, 229);
     --color-BG1: rgb(255, 255, 255);
     --map-text-color: rgb(230, 230, 230);
+    --map-sublabel-color: hsl(from var(--map-text-color) h s calc(l - 20));
 }
 
 * {
@@ -177,8 +178,9 @@ section>p>span {
 }
 #map-frame {
     transition: width .1s ease-in;
+    overflow: clip;
 }
-#map-frame.expanded {
+#map-frame.expanded, #map {
     width: min(calc(100vh - 130px), 100vw - var(--scroller-w));
 }
 #map-exp-button {
@@ -229,21 +231,25 @@ section>p>span {
 #map-legend>*:not(:last-child) {
     margin-bottom: 15px;
 }
-#legend-spatial-group {
+#legend-spatial-container {
     position: relative;
     padding: 5px;
-    padding-top: 10px;
+    padding-top: 15px;
     border: 2px solid var(--map-text-color);
     border-top: none;
 }
-#legend-spatial-group>p:first-child {
+#legend-spatial-container>p:first-child {
     position: absolute;
     margin: 0;
-    top: 0;
-    transform: translateY(-50%);
+    top: -3px;
+    /* transform: translateY(-50%); */
 }
 .legend-sublabel {
-    font-size: 10pt;
+    margin: 0px;
+    margin-bottom: 3px;
+    font-size: 8pt;
+    font-weight: 500;
+    color: var(--map-sublabel-color);
 }
 .legend-time-field {
     text-align: center;

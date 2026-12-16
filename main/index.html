@@ -44,27 +44,26 @@
                 <div id="map-frame">
                     <div id="map"></div>
                     <div id="map-legend">
-                        <!-- <fieldset>
-                            <legend></legend>
-                        </fieldset> -->
                         <label>
                             <input type="checkbox"/>
                             Display reporting area labels
                         </label>
-                        <div id="legend-spatial-group" class="fcol">
-                            <p class="border-label" class="legend-sublabel">Spatial Divisions</p>
+                        <div id="legend-spatial-container" class="fcol">
+                            <p class="border-label legend-sublabel">Spatial Divisions</p>
                             <label><input type="radio" name="spatial-div" checked/>Permits (Points)</label>
                             <label><input type="radio" name="spatial-div"/>Municipal Census Tracts</label>
                             <label><input type="radio" name="spatial-div"/>Community Reporting Areas</label>
                         </div>
-                        <label>Time Range</label> <!--Inspired by: https://medium.com/@predragdavidovic10/native-dual-range-slider-html-css-javascript-91e778134816-->
-                        <div id="legend-time-container" class="frow">
-                            <input type="number" min="2005" max="2025" step="1" id="legend-time-field-low" class="legend-time-field" value="2005"/>
-                            <div id="legend-time-range-container" class="fcol">
-                                <input type="range" min="2005" max="2025" step="1" id="legend-time-range-low" class="legend-time-range" value="2005"/>
-                                <input type="range" min="2005" max="2025" step="1" id="legend-time-range-high" class="legend-time-range" value="2025"/>
+                        <div id="legend-time-container" class="fcol">
+                            <p class="legend-sublabel">Year Range</p> <!--Inspired by: https://medium.com/@predragdavidovic10/native-dual-range-slider-html-css-javascript-91e778134816-->
+                            <div id="legend-time-controls-container" class="frow">
+                                <input type="number" min="2005" max="2025" step="1" id="legend-time-field-low" class="legend-time-field" value="2005"/>
+                                <div id="legend-time-range-container" class="fcol">
+                                    <input type="range" min="2005" max="2025" step="1" id="legend-time-range-low" class="legend-time-range" value="2005"/>
+                                    <input type="range" min="2005" max="2025" step="1" id="legend-time-range-high" class="legend-time-range" value="2025"/>
+                                </div>
+                                <input type="number" min="2005" max="2025" step="1" id="legend-time-field-high" class="legend-time-field" value="2025"/>
                             </div>
-                            <input type="number" min="2005" max="2025" step="1" id="legend-time-field-high" class="legend-time-field" value="2025"/>
                         </div>
                     </div>
                     <button id="map-exp-button">
