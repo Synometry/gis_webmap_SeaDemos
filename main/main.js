@@ -77,6 +77,10 @@ Array.from(_a("section-button")).forEach(element => {
 });
 updateSectionSelectionDiv();
 
+$("map-legend").addEventListener("wheel", (e) => {
+    e.preventDefault();
+}, {passive: false});
+
 $('map-exp-button').addEventListener('click', (e) => {
     $('map-frame').classList.toggle("expanded");
 });
