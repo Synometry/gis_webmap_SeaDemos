@@ -291,8 +291,9 @@ section>p>span {
 #map-legend *[type="checkbox"] {
     -webkit-appearance: none;
     appearance: none;
+    flex: none;
     position: relative;
-    height: 15px;
+    height: 14px;
     width: 25px;
     margin: 0px 3px 0px 0px;
     background: transparent;
@@ -305,7 +306,7 @@ section>p>span {
     margin: 0 2px;
     top: 50%;
     left: 0;
-    transform: translateY(-53%);
+    transform: translateY(-50%);
     height: 8px;
     width: 8px;
     background-color: var(--map-sublabel-color);
