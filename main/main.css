@@ -28,6 +28,8 @@
 }
 html {
     container-type: inline-size;
+    scrollbar-gutter: stable;
+    background-color: var(--color-2);
 }
 body {
     /* https://css-tip.com/width-scrollbar/ */
@@ -53,9 +55,9 @@ h3 {
     position: sticky;
     height: 80px;
     top: 0;
+    z-index: 1;
     padding-left: 3vw;
     background-color: var(--color-2);
-    /* background-color: rgba(51, 100, 156, .50); */
 }
 #header-block>h3 {
     font-size: .9rem;
@@ -77,6 +79,7 @@ h3 {
     flex-direction: row;
     align-items: start;
     justify-content: start;
+    background-color: white;
 }
 #side-panel {
     display: flex;
@@ -119,14 +122,34 @@ h3 {
     transition: height .5s ease-in-out, width .5s ease-in-out, top .5s ease-in-out, left .5s ease-in-out;
 }
 #main-panel {
+    position: relative;
+    z-index: 0;
     flex: 5;
     display: flex;
     flex-direction: column;
     align-items: center;
     background-color: white;
 }
-#main-panel::after ~ #map-panel .expanded {
-
+#main-panel::after {
+    opacity: 0;
+    transition: opacity 500ms;
+    content: "";
+    display: block;
+    z-index: 1;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        to right,
+        rgba(50,50,50,0) 40%,
+        rgba(50,50,50,.5) 60%,
+        rgba(50,50,50,.8) 80%
+    );
+}
+#mid-block:has(#map-panel .expanded) #main-panel::after {
+    opacity: 1;
+}
+html:has(#map-panel .expanded) {
+    overflow: clip;
 }
 #main-panel>* {
     margin-left: 10px;
@@ -188,8 +211,8 @@ section>p>span {
 }
 #map-exp-button {
     position: absolute;
-    top: 0;
-    left: 0;
+    z-index: 2;
+    left: -2px;
     width: 25px;
     height: 100%;
     opacity: 70%;

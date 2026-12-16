@@ -72,13 +72,16 @@ Array.from(_a("section-button")).forEach(element => {
             behavior: "smooth",
             block: "start"
         });
-        if ($('map-frame').classList.contains("expanded")) $('map-frame').classList.remove("expanded");
+        $('map-frame').classList.remove("expanded");
     });
 });
 updateSectionSelectionDiv();
 
 $('map-exp-button').addEventListener('click', (e) => {
     $('map-frame').classList.toggle("expanded");
+});
+$('main-panel').addEventListener('click', (e) => {
+    $('map-frame').classList.remove("expanded");
 });
 
 $("legend-time-field-low").addEventListener('input', (e) => {
