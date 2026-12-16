@@ -14,9 +14,14 @@
     flex-direction: row;
 }
 
+/* VARIABLES */
 :root {
+    --color-1: rgb(0, 70, 173);
+    --color-2: rgb(99, 177, 229);
+    --color-BG1: rgb(255, 255, 255);
     --map-text-color: rgb(230, 230, 230);
 }
+
 * {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
@@ -48,7 +53,7 @@ h3 {
     height: 80px;
     top: 0;
     padding-left: 3vw;
-    background-color: rgba(99, 177, 229, 1);
+    background-color: var(--color-2);
     /* background-color: rgba(51, 100, 156, .50); */
 }
 #header-block>h3 {
@@ -58,7 +63,7 @@ h3 {
     position: sticky;
     height: 50px;
     bottom: 0;
-    background-color: rgba(0, 70, 173, 1);
+    background-color: var(--color-1);
     font-weight: bold;
     color: white;
 }
@@ -174,7 +179,7 @@ section>p>span {
     transition: width .1s ease-in;
 }
 #map-frame.expanded {
-    width: calc(100vh - 130px);
+    width: min(calc(100vh - 130px), 100vw - var(--scroller-w));
 }
 #map-exp-button {
     position: absolute;
@@ -240,10 +245,69 @@ section>p>span {
 .legend-sublabel {
     font-size: 10pt;
 }
+.legend-time-field {
+    text-align: center;
+    width: 35px;
+    padding: 1px 2px;
+    appearance: textfield;
+    border: none;
+    border-radius: 4px;
+}
+.legend-time-field:focus {
+    box-shadow: inset 0 0 5px 1px var(--color-2);
+}
+.legend-time-field::-webkit-inner-spin-button,
+.legend-time-field::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
 #legend-time-range-container {
+    justify-content: center;
+    align-items: stretch;
+    margin: 0px 5px;
+    width: 100%;
     position: relative;
 }
-#legend-time-range-low {
+.legend-time-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    pointer-events: all;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 3px solid var(--color-1);
+    border-radius: 50%;
+    background-color: #fff;
+    cursor: pointer;
+}
+.legend-time-range::-moz-range-thumb {
+    pointer-events: all;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 3px solid var(--color-1);
+    border-radius: 50%;
+    background-color: #fff;
+    cursor: pointer;
+}
+.legend-time-range::-webkit-slider-thumb:hover {
+    background-color: #ddd;
+}
+.legend-time-range::-webkit-slider-thumb:active {
+    background-color: #fff;
+    box-shadow: 0 0 10px var(--color-2);
+    -webkit-box-shadow: 0 0 10px var(--color-2);
+}
+.legend-time-range {
+    -webkit-appearance: none;
+    appearance: none;
     position: absolute;
+    width: 100%;
+    height: 2px;
+    margin: 0;
+    pointer-events: none;
+    background-color: var(--color-1);
+}
+#legend-time-range-low {
     height: 0;
+    z-index: 1;
 }

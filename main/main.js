@@ -80,6 +80,63 @@ $('map-exp-button').addEventListener('click', (e) => {
     $('map-frame').classList.toggle("expanded");
 });
 
+$("legend-time-field-low").addEventListener('input', (e) => {
+    adjustLegendTimeInput(parseInt(e.currentTarget.value), null, null, null);
+});
+$("legend-time-range-low").addEventListener('input', (e) => {
+    adjustLegendTimeInput(null, parseInt(e.currentTarget.value), null, null);
+});
+$("legend-time-field-high").addEventListener('input', (e) => {
+    adjustLegendTimeInput(null, null, parseInt(e.currentTarget.value), null);
+});
+$("legend-time-range-high").addEventListener('input', (e) => {
+    adjustLegendTimeInput(null, null, null, parseInt(e.currentTarget.value));
+});
+
+function adjustLegendTimeInput(lowField, lowRange, highField, highRange) {
+    const lowUpdate = lowField != null || lowRange != null;
+    const fieldUpdate = lowField != null || highField != null;
+    let low = lowField + lowRange;
+    let high = highField + highRange;
+    if (lowUpdate) {
+        if (fieldUpdate) {
+            $("legend-time-range-low").value = lowField;
+        } else {
+            $("legend-time-field-low").value = lowRange;
+        }
+        high = $("legend-time-range-high").value;
+    } else {
+        if (fieldUpdate) {
+            $("legend-time-range-high").value = highField;
+        } else {
+            $("legend-time-field-high").value = highRange;
+        }
+        low = $("legend-time-range-low").value;
+    }
+    if (high < low) {
+        if (lowUpdate) {
+            $("legend-time-range-high").value = low;
+            $("legend-time-field-high").value = low;
+        } else {
+            $("legend-time-range-low").value = high;
+            $("legend-time-field-low").value = high;
+        }
+    }
+    adjustLegendTimeSliderBG();
+}
+
+function adjustLegendTimeSliderBG() {
+    let slider = $("legend-time-range-high");
+    let stop1 = Math.round(($("legend-time-range-low").value - slider.min)/(slider.max - slider.min) * 100);
+    let stop2 = Math.round((slider.value - slider.min)/(slider.max - slider.min) * 100);
+    /** Relies on :root color variables in loaded .css file */
+    slider.style.background = `linear-gradient(
+    to right,
+    var(--color-BG1) 0% ${stop1}%,
+    var(--color-1) ${stop1}% ${stop2}%,
+    var(--color-BG1) ${stop2}% 100%)`;
+}
+
 let map = null;
 async function initMap() {
     const token = await fetchText('./mapbox_universal.token')
