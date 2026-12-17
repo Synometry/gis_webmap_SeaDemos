@@ -7,6 +7,34 @@ function isObj(o) {
     return typeof o === 'object' && !Array.isArray(o) && o !== null
 }
 /**
+ * Calculates the centroid of the coordinate array
+ * @param {[number, number][] | [number, number][][]} coordinates
+ * @returns {[number, number]}
+ */
+function centroid(coordinates) {
+    if (Array.isArray(coordinates[0][0])) { // Checking for multipolygons
+        let maxCount = 0;
+        let maxArray = null;
+        // Chooses polygon part with more vertices (more likely to be largest poly)
+        coordinates.forEach(a => {
+            if (a.length > maxCount) {
+                maxCount = a.length;
+                maxArray = a;
+            }
+        })
+        coordinates = maxArray;
+    }
+    const pairs = new Set(coordinates);
+    const centroid = [0, 0];
+    let n = 0;
+    pairs.forEach(c => {
+        centroid[0] += c[0];
+        centroid[1] += c[1];
+        n++;
+    });
+    return [centroid[0]/n, centroid[1]/n];
+}
+/**
  * @param {string} id
  * @returns {Element}
  **/
@@ -35,6 +63,38 @@ async function fetchText(path) {
         const response = await fetch(path);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.text();
+    } catch (error) {
+        console.error(`Could not load file at \'${path}\':`, error);
+    }
+}
+const htmlLib = {};
+/**
+ * Looks for a scrap of html text under "key" and replaces the text's parameters with values supplied by params.
+ * @param {string} key the key of the html template to format
+ * @param {object} params the parameter-value pairs used to format the html template
+ * @returns 
+ */
+function parseHTMLScrap(key, params) {
+    /**
+     * @type {string}
+     */
+    console.log(htmlLib);
+    const s = htmlLib[key];
+    console.log(s);
+    for (const k in Object.keys(params)) {
+        s.includes(k) ? s.replace(`\${${k}}`, params[k]) : null;
+    }
+    return s;
+}
+/**
+ * @param {string} path
+ * @returns {object}
+ */
+async function fetchJSON(path) {
+    try {
+        const response = await fetch(path);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return await response.json();
     } catch (error) {
         console.error(`Could not load file at \'${path}\':`, error);
     }
@@ -145,18 +205,72 @@ function adjustLegendTimeSliderBG() {
     var(--color-BG1) ${stop2}% 100%)`;
 }
 
+let dataLib = {
+    cras_json: null
+};
 let map = null;
 async function initMap() {
     const token = await fetchText('./mapbox_universal.token')
     map = new mapboxgl.Map({
         accessToken: token,
         container: 'map', // container ID
-        style: 'mapbox://styles/mapbox/satellite-v9', // style URL
+        style: "mapbox://styles/holdenb/chndghysa93ib050u5v4v2gyi",
         zoom: 10.5, // starting zoom
+        doubleClickZoom: false,
         center: [-122.3626438965025, 47.623469940234047] // starting center
+    });
+    loadHTMLScrapsAsync();
+    fetchJSON("../ext_data/reporting_areas.geojson").then(result => {
+        dataLib.cras_json = result;
+        callNowOrOnLoad(loadMapLayer_ReportingAreas);
     });
 }
 initMap();
+/**
+ * If the map is loaded, calls function - otherwise gives it to map's load event
+ * @param {function} func 
+*/
+function callNowOrOnLoad(func) {
+    if (!map.loaded()) {
+        map.once("load", func);
+    } else {
+        func();
+    }
+}
+async function loadHTMLScrapsAsync() {
+    fetchText("./html_scraps/cra_popup_content.html.scrap").then(result => {
+        htmlLib.cra_popup_content = result;
+    });
+}
+function loadMapLayer_ReportingAreas() {
+    map.addSource("data_cras", {
+        type: "geojson",
+        data: dataLib.cras_json
+    });
+    map.addLayer({
+        "id": "layer_cras",
+        "type": "fill",
+        "source": "data_cras",
+        "paint": {
+            "fill-color": "#0080ff",
+            "fill-outline-color": "#000"
+        }
+    });
+    map.addInteraction("layer_cras-click-inter", {
+        type: "dblclick",
+        target: {layerId: "layer_cras"},
+        handler: e => {
+            const coords = centroid(e.feature.geometry.coordinates[0]);
+            const alias = e.feature.properties.gen_alias;
+            const geoid = e.feature.properties.geoid20;
+            const html = parseHTMLScrap("cra_popup_content", {alias: alias, geoid: geoid});
+            new mapboxgl.Popup()
+                .setLngLat(coords)
+                .setHTML(html)
+                .addTo(map);
+        }
+    })
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     // params = new URLSearchParams(window.location.search);
@@ -164,15 +278,3 @@ document.addEventListener('DOMContentLoaded', () => {
     //     loadProject(params.get('projectid'));
     // }
 });
-
-const eSectionMap = $('section-map');
-window.addEventListener('scroll', () => {
-    const stickyTop = parseInt(window.getComputedStyle(eSectionMap).top);
-    const currentTop = eSectionMap.getBoundingClientRect().top;
-    eSectionMap.classList.toggle('stuck', currentTop <= stickyTop);
-})
-
-const resizeObserver = new ResizeObserver(() => {
-    if (map) map.resize();
-})
-resizeObserver.observe($('map'));

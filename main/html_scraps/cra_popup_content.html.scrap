@@ -1,0 +1,2 @@
+<p class="mapbox-cra-popup-alias">${alias}</p>
+<p class="mapbox-cra-popup-geoid">geoid20: <i>${geoid}</i></p>
