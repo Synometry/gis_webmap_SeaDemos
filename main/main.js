@@ -12,18 +12,23 @@ function isObj(o) {
  * @returns {[number, number]}
  */
 function centroid(coordinates) {
-    if (Array.isArray(coordinates[0][0])) { // Checking for multipolygons
+    console.log(coordinates, Array.isArray(coordinates[0][0][0]));
+    if (Array.isArray(coordinates[0][0][0])) { // Checking for multipolygons
         let maxCount = 0;
         let maxArray = null;
         // Chooses polygon part with more vertices (more likely to be largest poly)
         coordinates.forEach(a => {
+            a = a[0];
+            console.log(`${a.length} ? ${maxCount}`)
             if (a.length > maxCount) {
+                console.log("replacing...")
                 maxCount = a.length;
                 maxArray = a;
             }
-        })
+        });
+        console.log(`Chose polygon with ${maxCount} vertices`)
         coordinates = maxArray;
-    }
+    } else coordinates = coordinates[0];
     const pairs = new Set(coordinates);
     const centroid = [0, 0];
     let n = 0;
@@ -78,11 +83,10 @@ function parseHTMLScrap(key, params) {
     /**
      * @type {string}
      */
-    console.log(htmlLib);
-    const s = htmlLib[key];
-    console.log(s);
-    for (const k in Object.keys(params)) {
-        s.includes(k) ? s.replace(`\${${k}}`, params[k]) : null;
+    let s = htmlLib[key];
+    for (const [k, v] of Object.entries(params)) {
+        let r_token = `\${${k}}`;
+        s = s.includes(r_token) ? s.replace(r_token, v) : s;
     }
     return s;
 }
@@ -208,6 +212,9 @@ function adjustLegendTimeSliderBG() {
 let dataLib = {
     cras_json: null
 };
+function getCRAByID(id) {
+
+}
 let map = null;
 async function initMap() {
     const token = await fetchText('./mapbox_universal.token')
@@ -223,6 +230,7 @@ async function initMap() {
     fetchJSON("../ext_data/reporting_areas.geojson").then(result => {
         dataLib.cras_json = result;
         callNowOrOnLoad(loadMapLayer_ReportingAreas);
+        console.log(result);
     });
 }
 initMap();
@@ -260,16 +268,20 @@ function loadMapLayer_ReportingAreas() {
         type: "dblclick",
         target: {layerId: "layer_cras"},
         handler: e => {
-            const coords = centroid(e.feature.geometry.coordinates[0]);
+            const coords = centroid(dataLib.cras_json.features[e.feature.id].geometry.coordinates);
             const alias = e.feature.properties.gen_alias;
             const geoid = e.feature.properties.geoid20;
-            const html = parseHTMLScrap("cra_popup_content", {alias: alias, geoid: geoid});
+            const gross = parseFloat(e.feature.properties.gross_acres);
+            const html = parseHTMLScrap("cra_popup_content", {
+                alias: alias,
+                gross: gross.toFixed(2)
+            });
             new mapboxgl.Popup()
                 .setLngLat(coords)
                 .setHTML(html)
                 .addTo(map);
         }
-    })
+    });
 }
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -414,5 +414,14 @@ section>p>span {
     z-index: 1;
 }
 .mapboxgl-popup-content {
-    background-color: white;
+    padding: 10px;
+    padding-right: 17px;
+}
+.mapboxgl-popup-content>p {
+    margin: -3px 0;
+    /* margin-right: 10px; */
+}
+.mapbox-cra-popup-alias {
+    font-weight:600;
+    font-size: 12pt;
 }
