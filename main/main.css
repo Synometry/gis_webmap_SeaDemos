@@ -422,6 +422,13 @@ section>p>span {
     /* margin-right: 10px; */
 }
 .mapbox-cra-popup-alias {
-    font-weight:600;
-    font-size: 12pt;
+    font-weight:700;
+    font-size: 10pt;
+}
+p.mapbox-cra-popup-acreage {
+    margin-top: -7px;
+}
+.mapbox-cra-popup-acreage span {
+    font-size: 8pt;
+    font-family: 'Courier New', Courier, monospace;
 }

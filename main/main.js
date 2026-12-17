@@ -80,9 +80,7 @@ const htmlLib = {};
  * @returns 
  */
 function parseHTMLScrap(key, params) {
-    /**
-     * @type {string}
-     */
+    /** @type {string} */
     let s = htmlLib[key];
     for (const [k, v] of Object.entries(params)) {
         let r_token = `\${${k}}`;
