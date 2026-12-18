@@ -282,6 +282,7 @@ async function loadHTMLScrapsAsync() {
         htmlLib.cra_popup_content = result;
     });
 }
+let selectedId = null; // Unset after layer change
 function loadMapLayer_ReportingAreas() {
     map.addSource("data_cras", {
         type: "geojson",
@@ -292,7 +293,19 @@ function loadMapLayer_ReportingAreas() {
         "type": "fill",
         "source": "data_cras",
         "paint": {
-            "fill-color": "#0080ff",
+            "fill-color": [
+                "case",
+                ["boolean", ["feature-state", "selected"], false],
+                "#0046ad",
+                [
+                    "interpolate",
+                    ["linear"],
+                    ["get", "gross_acres"],
+                    0, "#000",
+                    1000, "#999",
+                    2500, "#0046ad"
+                ]
+            ],
             "fill-outline-color": "#000"
         }
     });
@@ -314,5 +327,11 @@ function loadMapLayer_ReportingAreas() {
                 .setHTML(html)
                 .addTo(map);
         }
+    });
+    map.on("mousemove", "layer_cras", (e) => {
+        map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on("mouseleave", "layer_cras", (e) => {
+        map.getCanvas().style.cursor = '';
     });
 }

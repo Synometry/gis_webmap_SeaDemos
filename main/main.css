@@ -147,6 +147,7 @@ h3 {
 }
 #mid-block:has(#map-panel .expanded) #main-panel::after {
     opacity: 1;
+    cursor: pointer;
 }
 html:has(#map-panel .expanded) {
     overflow: clip;
