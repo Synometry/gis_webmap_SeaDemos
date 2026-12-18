@@ -36,6 +36,44 @@ function centroid(coordinates) {
         return polylabel(coordinates, centroid_precision);
     }
 }
+/** Too close to "fooling around" for my liking */
+// const csvTypeCastLookup = {
+//     "Integer": str => {return parseInt(str, 10)},
+//     "Decimal": str => {return +str},
+//     "String": str => {return str}
+// }
+// /**
+//  * 
+//  * @param {string} text 
+//  */
+// function parseCSV(text) {
+//     const table = {};
+//     const lines = text.split('\n');
+//     table.colNames = lines[0].split(',').map(col => {return col.trim()});
+//     table.colNames.forEach(col => {
+//         table[col] = [];
+//     });
+//     table.colTypes = lines[1].split(',').map(val => {
+//         // https://stackoverflow.com/questions/175739/how-can-i-check-if-a-string-is-a-valid-number
+//         if (!isNaN(val) && !isNaN(parseFloat(val))) {
+//             if (Number.isInteger(+val)) return "Integer";
+//             return "Decimal";
+//         } else {
+//             return "String";
+//         }
+//     });
+//     lines.slice(1).forEach(line => {
+//         if (!line) return;
+//         const row = line.split(',');
+//         for (const i in row) {
+//             const colName = table.colNames[i];
+//             const colType = table.colTypes[i];
+//             table[colName].push(csvTypeCastLookup[colType](row[i]));
+//         }
+//     });
+//     console.log(table);
+//     return table;
+// }
 /**
  * @param {string} id
  * @returns {Element}
@@ -207,9 +245,6 @@ function adjustLegendTimeSliderBG() {
 let dataLib = {
     cras_json: null
 };
-function getCRAByID(id) {
-
-}
 let map = null;
 async function initMap() {
     const token = await fetchText('./mapbox_universal.token')
@@ -226,10 +261,9 @@ async function initMap() {
         dataLib.cras_json = result;
         callNowOrOnLoad(loadMapLayer_ReportingAreas);
     });
-    fetchJSON("../ext_data/reporting_areas.geojson").then(result => {
-        dataLib.cras_json = result;
-        callNowOrOnLoad(loadMapLayer_ReportingAreas);
-    });
+    // fetchText("../ext_data/cra_aggregated_view.csv").then(result => {
+    //     parseCSV(result);
+    // });
 }
 initMap();
 /**
@@ -269,7 +303,7 @@ function loadMapLayer_ReportingAreas() {
             // const coords = polylabel(dataLib.cras_json.features[e.feature.id].geometry.coordinates, 0.01);
             const coords = centroid(dataLib.cras_json.features[e.feature.id].geometry.coordinates);
             const alias = e.feature.properties.gen_alias;
-            const geoid = e.feature.properties.geoid20;
+            const geoid = e.feature.properties.geoid20; // For later look up
             const gross = parseFloat(e.feature.properties.gross_acres);
             const html = parseHTMLScrap("cra_popup_content", {
                 alias: alias,
