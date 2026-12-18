@@ -242,8 +242,10 @@ function adjustLegendTimeSliderBG() {
     var(--color-BG1) ${stop2}% 100%)`;
 }
 
-let dataLib = {
-    cras_json: null
+let jsonLib = {
+    cras_json: null,
+    tracts_json: null,
+    permits_json: null
 };
 let map = null;
 async function initMap() {
@@ -258,16 +260,25 @@ async function initMap() {
     });
     loadHTMLScrapsAsync();
     fetchJSON("../ext_data/reporting_areas.geojson").then(result => {
-        dataLib.cras_json = result;
+        jsonLib.cras_json = result;
         callNowOrOnLoad(loadMapLayer_ReportingAreas);
     });
+    fetchJSON("../ext_data/census_tracts.geojson").then(result => {
+        jsonLib.tracts_json = result;
+        callNowOrOnLoad(loadMapLayer_CensusTracts);
+    });
+    fetchJSON("../ext_data/seattle_permits.geojson").then(result => {
+        jsonLib.permits_json = result;
+        callNowOrOnLoad(loadMapLayer_SeattlePermits);
+    });
+    callNowOrOnLoad(loadMapLayer_craLabels);
     // fetchText("../ext_data/cra_aggregated_view.csv").then(result => {
     //     parseCSV(result);
     // });
 }
 initMap();
 /**
- * If the map is loaded, calls function - otherwise gives it to map's load event
+ * If the map is loaded, calls function - otherwise gives it to map's load event to fire one time
  * @param {function} func 
 */
 function callNowOrOnLoad(func) {
@@ -286,7 +297,7 @@ let selectedId = null; // Unset after layer change
 function loadMapLayer_ReportingAreas() {
     map.addSource("data_cras", {
         type: "geojson",
-        data: dataLib.cras_json
+        data: jsonLib.cras_json
     });
     map.addLayer({
         "id": "layer_cras",
@@ -314,7 +325,7 @@ function loadMapLayer_ReportingAreas() {
         target: {layerId: "layer_cras"},
         handler: e => {
             // const coords = polylabel(dataLib.cras_json.features[e.feature.id].geometry.coordinates, 0.01);
-            const coords = centroid(dataLib.cras_json.features[e.feature.id].geometry.coordinates);
+            const coords = centroid(jsonLib.cras_json.features[e.feature.id].geometry.coordinates);
             const alias = e.feature.properties.gen_alias;
             const geoid = e.feature.properties.geoid20; // For later look up
             const gross = parseFloat(e.feature.properties.gross_acres);
@@ -333,5 +344,65 @@ function loadMapLayer_ReportingAreas() {
     });
     map.on("mouseleave", "layer_cras", (e) => {
         map.getCanvas().style.cursor = '';
+    });
+}
+function loadMapLayer_CensusTracts() {
+    map.addSource("data_tracts", {
+        type: "geojson",
+        data: jsonLib.tracts_json
+    });
+    map.addLayer({
+        "id": "layer_tracts",
+        "type": "fill",
+        "source": "data_tracts",
+        "paint": {
+            "fill-color": [
+                "case",
+                ["boolean", ["feature-state", "selected"], false],
+                "#0046ad",
+                [
+                    "interpolate",
+                    ["linear"],
+                    ["get", "gross_acres"],
+                    0, "#000",
+                    100, "#999",
+                    1000, "#0046ad"
+                ]
+            ],
+            "fill-outline-color": "#000"
+        }
+    });
+}
+function loadMapLayer_SeattlePermits() {
+    map.addSource("data_permits", {
+        type: "geojson",
+        data: jsonLib.permits_json
+    });
+    map.addLayer({
+        "id": "layer_permits",
+        "type": "circle",
+        "source": "data_permits",
+        "paint": {
+            "circle-color": "#0046ad",
+            "circle-radius": 2
+        }
+    });
+}
+function loadMapLayer_craLabels() {
+    map.addSource("tiles_cralabels", {
+        type: "raster",
+        tiles: ["./assets/cra_labels_maptiles/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        "minzoom": 11,
+        "maxzoom": 15
+    });
+    map.addLayer({
+        "id": "layer_cralabels",
+        "type": "raster",
+        "source": "tiles_cralabels",
+        // "paint": {
+        //     "circle-color": "#0046ad",
+        //     "circle-radius": 2
+        // }
     });
 }
