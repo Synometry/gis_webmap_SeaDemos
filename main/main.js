@@ -1,5 +1,19 @@
 import polylabel from "https://cdn.jsdelivr.net/npm/polylabel@2.0.1/+esm";
 
+const library = {
+    geojson: {
+            cras_json: null,
+            tracts_json: null,
+            permits_json: null
+        },
+    html: {},
+};
+
+const data_dirs = [
+    "./assets/",
+    "../ext_data/", // fallback
+];
+
 /**
  * 
  * @param {any} o 
@@ -107,7 +121,6 @@ async function fetchText(path) {
         console.error(`Could not load file at \'${path}\':`, error);
     }
 }
-const htmlLib = {};
 /**
  * Looks for a scrap of html text under "key" and replaces the text's parameters with values supplied by params.
  * @param {string} key the key of the html template to format
@@ -116,7 +129,7 @@ const htmlLib = {};
  */
 function parseHTMLScrap(key, params) {
     /** @type {string} */
-    let s = htmlLib[key];
+    let s = library.html[key];
     for (const [k, v] of Object.entries(params)) {
         let r_token = `\${${k}}`;
         s = s.includes(r_token) ? s.replace(r_token, v) : s;
@@ -125,16 +138,23 @@ function parseHTMLScrap(key, params) {
 }
 /**
  * @param {string} path
- * @returns {object}
+ * @returns {Promise<object>}
  */
-async function fetchJSON(path) {
-    try {
-        const response = await fetch(path);
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        return await response.json();
-    } catch (error) {
-        console.error(`Could not load file at \'${path}\':`, error);
+async function _fetchJSON(path) {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    return await response.json();
+}
+
+async function fetchJSON(filename) {
+    for (const dir of data_dirs) {
+        // console.log(`looking for \"${filename}\" in directory ${dir}...`);
+        try {
+            return await _fetchJSON(dir + filename);
+        } catch (error) {
+        }
     }
+    throw new Error(`Found no file named ${filename}!`);
 }
 
 function getSelectedSection() {
@@ -185,6 +205,13 @@ $('main-panel').addEventListener('click', (e) => {
     $('map-frame').classList.remove("expanded");
 });
 
+$("legend-spatial-container").addEventListener("input", e => {
+    map.setLayoutProperty(e.target.dataset.layerName, "visibility", "visible");
+    e.currentTarget.querySelectorAll("input:not(:checked)").forEach(element => {
+        map.setLayoutProperty(element.dataset.layerName, "visibility", "none");
+    });
+});
+
 $("legend-time-field-low").addEventListener('input', (e) => {
     adjustLegendTimeInput(parseInt(e.currentTarget.value), null, null, null);
 });
@@ -230,6 +257,11 @@ function adjustLegendTimeInput(lowField, lowRange, highField, highRange) {
     adjustLegendTimeSliderBG();
 }
 
+$("legend-labels-check").addEventListener('input', (e) => {
+    map.moveLayer("layer_cralabels");
+    map.setLayoutProperty("layer_cralabels", "visibility", e.currentTarget.checked ? "visible" : "none");
+});
+
 function adjustLegendTimeSliderBG() {
     let slider = $("legend-time-range-high");
     let stop1 = Math.round(($("legend-time-range-low").value - slider.min)/(slider.max - slider.min) * 100);
@@ -242,11 +274,6 @@ function adjustLegendTimeSliderBG() {
     var(--color-BG1) ${stop2}% 100%)`;
 }
 
-let jsonLib = {
-    cras_json: null,
-    tracts_json: null,
-    permits_json: null
-};
 let map = null;
 async function initMap() {
     const token = await fetchText('./mapbox_universal.token')
@@ -259,16 +286,16 @@ async function initMap() {
         center: [-122.3626438965025, 47.623469940234047] // starting center
     });
     loadHTMLScrapsAsync();
-    fetchJSON("../ext_data/reporting_areas.geojson").then(result => {
-        jsonLib.cras_json = result;
+    fetchJSON("reporting_areas.geojson").then(result => {
+        library.geojson.cras_json = result;
         callNowOrOnLoad(loadMapLayer_ReportingAreas);
     });
-    fetchJSON("../ext_data/census_tracts.geojson").then(result => {
-        jsonLib.tracts_json = result;
+    fetchJSON("census_tracts.geojson").then(result => {
+        library.geojson.tracts_json = result;
         callNowOrOnLoad(loadMapLayer_CensusTracts);
     });
-    fetchJSON("../ext_data/seattle_permits.geojson").then(result => {
-        jsonLib.permits_json = result;
+    fetchJSON("seattle_permits.geojson").then(result => {
+        library.geojson.permits_json = result;
         callNowOrOnLoad(loadMapLayer_SeattlePermits);
     });
     callNowOrOnLoad(loadMapLayer_craLabels);
@@ -290,14 +317,14 @@ function callNowOrOnLoad(func) {
 }
 async function loadHTMLScrapsAsync() {
     fetchText("./html_scraps/cra_popup_content.html.scrap").then(result => {
-        htmlLib.cra_popup_content = result;
+        library.html.cra_popup_content = result;
     });
 }
 let selectedId = null; // Unset after layer change
 function loadMapLayer_ReportingAreas() {
     map.addSource("data_cras", {
         type: "geojson",
-        data: jsonLib.cras_json
+        data: library.geojson.cras_json
     });
     map.addLayer({
         "id": "layer_cras",
@@ -318,14 +345,17 @@ function loadMapLayer_ReportingAreas() {
                 ]
             ],
             "fill-outline-color": "#000"
-        }
+        },
+        "layout": {
+            "visibility": "none"
+        },
     });
     map.addInteraction("layer_cras-click-inter", {
         type: "dblclick",
         target: {layerId: "layer_cras"},
         handler: e => {
             // const coords = polylabel(dataLib.cras_json.features[e.feature.id].geometry.coordinates, 0.01);
-            const coords = centroid(jsonLib.cras_json.features[e.feature.id].geometry.coordinates);
+            const coords = centroid(library.geojson.cras_json.features[e.feature.id].geometry.coordinates);
             const alias = e.feature.properties.gen_alias;
             const geoid = e.feature.properties.geoid20; // For later look up
             const gross = parseFloat(e.feature.properties.gross_acres);
@@ -349,7 +379,7 @@ function loadMapLayer_ReportingAreas() {
 function loadMapLayer_CensusTracts() {
     map.addSource("data_tracts", {
         type: "geojson",
-        data: jsonLib.tracts_json
+        data: library.geojson.tracts_json
     });
     map.addLayer({
         "id": "layer_tracts",
@@ -370,13 +400,16 @@ function loadMapLayer_CensusTracts() {
                 ]
             ],
             "fill-outline-color": "#000"
-        }
+        },
+        "layout": {
+            "visibility": "none"
+        },
     });
 }
 function loadMapLayer_SeattlePermits() {
     map.addSource("data_permits", {
         type: "geojson",
-        data: jsonLib.permits_json
+        data: library.geojson.permits_json
     });
     map.addLayer({
         "id": "layer_permits",
@@ -404,5 +437,8 @@ function loadMapLayer_craLabels() {
         //     "circle-color": "#0046ad",
         //     "circle-radius": 2
         // }
+        "layout": {
+            "visibility": "none"
+        },
     });
 }
