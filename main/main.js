@@ -7,6 +7,7 @@ const library = {
             permits_json: null
         },
     html: {},
+    csv: {}
 };
 
 const data_dirs = [
@@ -15,7 +16,7 @@ const data_dirs = [
 ];
 
 /**
- * 
+ * Determines if value "o" is strictly an object
  * @param {any} o 
  * @returns {boolean}
  */
@@ -23,11 +24,21 @@ function isObj(o) {
     return typeof o === 'object' && !Array.isArray(o) && o !== null
 }
 /**
+ * Returns an array containing all integers from start to stop, exclusive of stop.
+ * Assumes both parameters are integers.
+ * @param {number} start 
+ * @param {number} stop 
+ * @returns {number[]}
+ */
+function range(start, stop) {
+    return Array.from(Array(stop - start), (e, i) => i + start);
+}
+const centroid_precision = 0.00001;
+/**
  * Calculates the centroid of the coordinate array
  * @param {[number, number][] | [number, number][][]} coordinates
  * @returns {[number, number]}
  */
-const centroid_precision = 0.00001;
 function centroid(coordinates) {
     // console.log(coordinates, Array.isArray(coordinates[0][0][0]));
     if (Array.isArray(coordinates[0][0][0])) { // Checking for multipolygons
@@ -50,44 +61,151 @@ function centroid(coordinates) {
         return polylabel(coordinates, centroid_precision);
     }
 }
-/** Too close to "fooling around" for my liking */
-// const csvTypeCastLookup = {
-//     "Integer": str => {return parseInt(str, 10)},
-//     "Decimal": str => {return +str},
-//     "String": str => {return str}
-// }
-// /**
-//  * 
-//  * @param {string} text 
-//  */
-// function parseCSV(text) {
-//     const table = {};
-//     const lines = text.split('\n');
-//     table.colNames = lines[0].split(',').map(col => {return col.trim()});
-//     table.colNames.forEach(col => {
-//         table[col] = [];
-//     });
-//     table.colTypes = lines[1].split(',').map(val => {
-//         // https://stackoverflow.com/questions/175739/how-can-i-check-if-a-string-is-a-valid-number
-//         if (!isNaN(val) && !isNaN(parseFloat(val))) {
-//             if (Number.isInteger(+val)) return "Integer";
-//             return "Decimal";
-//         } else {
-//             return "String";
-//         }
-//     });
-//     lines.slice(1).forEach(line => {
-//         if (!line) return;
-//         const row = line.split(',');
-//         for (const i in row) {
-//             const colName = table.colNames[i];
-//             const colType = table.colTypes[i];
-//             table[colName].push(csvTypeCastLookup[colType](row[i]));
-//         }
-//     });
-//     console.log(table);
-//     return table;
-// }
+/** CSV processing runs dangerously close to what I consider "fooling around" */
+class Table {
+    colNames = [];
+    colTypes = [];
+
+    col(colName) {
+        return new Column(this, colName, this.colTypes[this.colNames.indexOf(colName)]);
+    }
+};
+class Column {
+    /**
+     * Do not access
+     * @type {Table}
+     */
+    _table;
+    /** @type {string} */
+    colName;
+    /** @type {string} */
+    colType;
+    /** @type {int[]} */
+    indices = [];
+    constructor(parent, colName, colType, indices) {
+        this._table = parent;
+        this.colName = colName;
+        this.colType = colType;
+        if (indices) this.indices = indices;
+    }
+    /**
+     * Returns the length of the column
+     * @returns {number}
+     */
+    length() {
+        return this.isView() ? this.indices.length : this._table[this.colName].length;
+    }
+    /**
+     * Tells if the Column is a view of a Table's column or the whole thing
+     * @returns {boolean}
+     */
+    isView() {
+        return this.indices.length > 0;
+    }
+    /**
+     * Tells if the Column's type is numeric
+     * @returns {boolean}
+     */
+    isNumeric() {
+        return ["Integer", "Decimal"].includes(this.colType);
+    }
+    /**
+     * Returns the Column as an array, which holds a shallow copy of the Column's values.
+     * @returns {any[]}
+     */
+    asArray() {
+        return this.isView() ?
+            this.indices.map(i => {
+                return this._table[this.colName][indices[i]]
+            }) :
+            [..._table[this.colName]];
+    }
+    /**
+     * Gets a value of the Column
+     * @param {number} i - index of column to retrieve. A Column's first value will always be at i=0.
+     * @returns {any}
+     */
+    get(i) {
+        return this._table[this.colName][indices[i]];
+    }
+    /**
+     * Finds the minimum value of the Column
+     * @returns {number} The minimum value of this Column
+     */
+    min() {
+        if (!this.isNumeric()) throw new TypeError("Calling \"min()\" on non-numeric Column!");
+        return Math.min(...this.asArray());
+    }
+    /**
+     * Finds the maximum value of the Column
+     * @returns {number} The maximum value of this Column
+     */
+    max() {
+        if (!this.isNumeric()) throw new TypeError("Calling \"max()\" on non-numeric Column!");
+        return Math.min(...this.asArray());
+    }
+    /**
+     * Calculates the sum of the Column's values
+     * @returns {number}
+     */
+    sum() {
+        if (!this.isNumeric()) throw new TypeError("Calling \"max()\" on non-numeric Column!");
+        const tot = 0;
+        const l = this.length();
+        for (let i = 0; i < l; i++) {
+            tot += this.get(i);
+        }
+        return tot;
+    }
+    sliceIndex(start, stop=null) {
+        if (!stop) stop = this.length();
+        if (start > this.length()) throw new RangeError(`Start index (${start}) greater than length of array!`);
+        if (start > stop) throw new RangeError(`Start index (${start}) greater than stop index (${stop})!`);
+        return new Column(this._table, this.colName, this.colType,
+            this.isView() ? this.indices.slice(start, stop) : range(start, stop));
+    }
+    sliceConditional(condition) {
+        
+    }
+}
+const csvTypeCastLookup = {
+    "Integer": str => {return parseInt(str, 10)},
+    "Decimal": str => {return +str},
+    "String": str => {return str}
+};
+/**
+ * 
+ * @param {string} text contents of a .csv file
+ * @returns {object}
+ */
+function parseCSV(text) {
+    const table = {};
+    const lines = text.split('\n');
+    table.colNames = lines[0].split(',').map(col => {return col.trim()});
+    table.colNames.forEach(col => {
+        table[col] = [];
+    });
+    table.colTypes = lines[1].split(',').map(val => {
+        // https://stackoverflow.com/questions/175739/how-can-i-check-if-a-string-is-a-valid-number
+        if (!isNaN(val) && !isNaN(parseFloat(val))) {
+            if (Number.isInteger(+val)) return "Integer";
+            return "Decimal";
+        } else {
+            return "String";
+        }
+    });
+    lines.slice(1).forEach(line => {
+        if (!line) return;
+        const row = line.split(',');
+        for (const i in row) {
+            const colName = table.colNames[i];
+            const colType = table.colTypes[i];
+            table[colName].push(csvTypeCastLookup[colType](row[i]));
+        }
+    });
+    console.log(table);
+    return table;
+}
 /**
  * @param {string} id
  * @returns {Element}
@@ -299,9 +417,9 @@ async function initMap() {
         callNowOrOnLoad(loadMapLayer_SeattlePermits);
     });
     callNowOrOnLoad(loadMapLayer_craLabels);
-    // fetchText("../ext_data/cra_aggregated_view.csv").then(result => {
-    //     parseCSV(result);
-    // });
+    fetchText("../ext_data/cra_aggregated_view.csv").then(result => {
+        parseCSV(result);
+    });
 }
 initMap();
 /**
@@ -334,7 +452,7 @@ function loadMapLayer_ReportingAreas() {
             "fill-color": [
                 "case",
                 ["boolean", ["feature-state", "selected"], false],
-                "#0046ad",
+                "#a3d559",
                 [
                     "interpolate",
                     ["linear"],
