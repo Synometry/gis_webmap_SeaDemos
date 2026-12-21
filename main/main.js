@@ -165,7 +165,24 @@ class Column {
             this.isView() ? this.indices.slice(start, stop) : range(start, stop));
     }
     sliceConditional(condition) {
-        
+        // [operand, arg1, arg2, ...]
+        function formFunction(condition) {
+            switch (con[0]) {
+                case "literal": return (c, i, args) => args[0];
+                case "get": return (c, i, args) => c.get(i);
+                case "==":  return (c, i, args) => args[0] == args[1];
+                case "===": return (c, i, args) => args[0] === args[1];
+                case "!=":  comp = (v1, v2) => v1 != v2; break;
+                case "!==": comp = (v1, v2) => v1 !== v2; break;
+                case ">":   comp = (v1, v2) => v1 > v2; break;
+                case "<":   comp = (v1, v2) => v1 < v2; break;
+                case ">=":  comp = (v1, v2) => v1 >= v2; break;
+                case "<=":  comp = (v1, v2) => v1 <= v2; break;
+                case "and": return (v1, v2) => v1 && v2;
+                case "or":  comp = (v1, v2) => v1 || v2;
+                default: throw new SyntaxError(`${con[0]} is not a valid condition operator!`);
+            }
+        }
     }
 }
 const csvTypeCastLookup = {
