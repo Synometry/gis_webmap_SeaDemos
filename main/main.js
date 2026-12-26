@@ -171,11 +171,11 @@ class Table {
         if (!this.isNumeric()) throw new TypeError("Calling \"max()\" on non-numeric Column!");
         return Math.min(...this.asArray());
     }
-    quartiles() {
+    quantiles(quantileList) {
         if (!this.isColumn()) throw new Error("Cannot calculate quartiles of multiple columns! Call col() first.");
         if (!this.isNumeric()) throw new TypeError("Calling \"quartiles()\" on non-numeric Column!");
         const arr = this.asArray().toSorted((a, b) => a - b);
-        return [0, .25, .5, .75, 1].map(q => {
+        return quantileList.map(q => {
             if (q < 0) q = 0;
             else if (q > 1) q = 1;
             const loc = q * (arr.length - 1);
@@ -183,6 +183,9 @@ class Table {
             const fac = loc % 1;
             return isInteger(i) ? arr[i] : fac * (arr[i + 1] - arr[i]) + arr[i];
         });
+    }
+    quartiles() {
+        return this.quantiles([0, .25, .5, .75, 1]);
     }
     /**
      * Calculates the sum of the Column's values
