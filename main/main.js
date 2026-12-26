@@ -166,23 +166,43 @@ class Column {
     }
     sliceConditional(condition) {
         // [operand, arg1, arg2, ...]
-        function formFunction(condition) {
+        function formFunction_binaryHelper(expr1, expr2, func) {
+            const func1 = formFunction(expr1);
+            const func2 = formFunction(expr2);
+            return (v, i) => func(func1(v, i), func2(v, i));
+        }
+        function formFunction(con) {
             switch (con[0]) {
-                case "literal": return (c, i, args) => args[0];
-                case "get": return (c, i, args) => c.get(i);
-                case "==":  return (c, i, args) => args[0] == args[1];
-                case "===": return (c, i, args) => args[0] === args[1];
-                case "!=":  comp = (v1, v2) => v1 != v2; break;
-                case "!==": comp = (v1, v2) => v1 !== v2; break;
-                case ">":   comp = (v1, v2) => v1 > v2; break;
-                case "<":   comp = (v1, v2) => v1 < v2; break;
-                case ">=":  comp = (v1, v2) => v1 >= v2; break;
-                case "<=":  comp = (v1, v2) => v1 <= v2; break;
-                case "and": return (v1, v2) => v1 && v2;
-                case "or":  comp = (v1, v2) => v1 || v2;
+                case "literal": {
+                    let lit = con[1];
+                    return (v, i) => lit;
+                };
+                case "get": return (v, i) => v;
+                case "index": return (v, i) => i;
+                case "==": return formFunction_binaryHelper(con[1], con[2], (v1, v2) => v1 == v2);
+                case "===": return formFunction_binaryHelper(con[1], con[2], (v1, v2) => v1 === v2);
+                case "!=": return formFunction_binaryHelper(con[1], con[2], (v1, v2) => v1 != v2);
+                case "!==": return formFunction_binaryHelper(con[1], con[2], (v1, v2) => v1 !== v2);
+                case ">": return formFunction_binaryHelper(con[1], con[2], (v1, v2) => v1 > v2);
+                case "<": return formFunction_binaryHelper(con[1], con[2], (v1, v2) => v1 < v2);
+                case ">=": return formFunction_binaryHelper(con[1], con[2], (v1, v2) => v1 >= v2);
+                case "<=": return formFunction_binaryHelper(con[1], con[2], (v1, v2) => v1 <= v2);
+                case "and": {
+                    const funcs = con.slice(1).map(expr => formFunction(expr));
+                    return (v, i) => funcs.every(func => func(v, i));
+                };
+                case "or": {
+                    const funcs = con.slice(1).map(expr => formFunction(expr));
+                    return (v, i) => funcs.some(func => func(v, i));
+                };
                 default: throw new SyntaxError(`${con[0]} is not a valid condition operator!`);
             }
         }
+        const func_filter = formFunction(condition);
+        return new Column(this._table, this.colName, this.colType, this.isView() ?
+            this.indices.filter((v, i) => func_filter(this._table[this.colName][v], i)) :
+            range(0, this.length()).filter((v, i) => func_filter(this._table[this.colName][v], i))
+        );
     }
 }
 const csvTypeCastLookup = {
