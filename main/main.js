@@ -63,76 +63,102 @@ function centroid(coordinates) {
 }
 /** CSV processing runs dangerously close to what I consider "fooling around" */
 class Table {
-    colNames = [];
-    colTypes = [];
-
-    col(colName) {
-        return new Column(this, colName, this.colTypes[this.colNames.indexOf(colName)]);
-    }
-};
-class Column {
     /**
      * Do not access
      * @type {Table}
      */
-    _table;
-    /** @type {string} */
-    colName;
-    /** @type {string} */
-    colType;
+    _parent;
+    /** @type {string[]} */
+    colNames = [];
+    /** @type {string[]} */
+    colTypes = [];
     /** @type {int[]} */
     indices = [];
-    constructor(parent, colName, colType, indices) {
-        this._table = parent;
-        this.colName = colName;
-        this.colType = colType;
+    constructor(colNames, colTypes, indices, parent, data) {
+        this.colNames = colNames;
+        this.colTypes = colTypes;
         if (indices) this.indices = indices;
+        if (parent) {
+            let sourceTable = parent;
+            while (sourceTable.isView()) {
+                sourceTable = sourceTable._parent;
+            }
+            this._parent = sourceTable;
+        } else if (data) {
+            colNames.forEach((colName, i) => this[colName] = data[i]);
+        }
     }
-    /**
-     * Returns the length of the column
-     * @returns {number}
-     */
-    length() {
-        return this.isView() ? this.indices.length : this._table[this.colName].length;
+    _resetIndex() {
+        this.indices = range(0, this[colNames[0]].length);
+    }
+    Empty() {
+        return new Table([], [], [], undefined, undefined);
     }
     /**
      * Tells if the Column is a view of a Table's column or the whole thing
      * @returns {boolean}
      */
     isView() {
-        return this.indices.length > 0;
+        return !!this._parent;
+    }
+    /**
+     * Returns the length of the column
+     * @returns {number}
+     */
+    length() {
+        return this.isView() ? this.indices.length : this[this.colNames[0]].length;
+    }
+    isColumn() {
+        return this.colNames.length === 1;
+    }
+    isRow() {
+        return this.length() === 1;
     }
     /**
      * Tells if the Column's type is numeric
+     * @param {string} columnName 
      * @returns {boolean}
      */
     isNumeric() {
-        return ["Integer", "Decimal"].includes(this.colType);
+        if (this.isColumn()) return ["Integer", "Decimal"].includes(this.colTypes[0]);
+        throw new Error("Can't determine if column type is numeric if multiple columns are present! Call col() first.");
     }
     /**
      * Returns the Column as an array, which holds a shallow copy of the Column's values.
      * @returns {any[]}
      */
     asArray() {
-        return this.isView() ?
-            this.indices.map(i => {
-                return this._table[this.colName][indices[i]]
-            }) :
-            [..._table[this.colName]];
+        const targetTable = this._parent ?? this;
+        if (this.isColumn()) {
+            const colName = this.colNames[0];
+            return this.indices.map(i => targetTable[colName][i]);
+        } else if (this.isRow()) {
+            const row = this.indices[0];
+            return this.colNames.map(cName => targetTable[cName][row]);
+        }
+        throw new Error("Do not use asArray to produce multidimensional arrays!");
     }
     /**
-     * Gets a value of the Column
-     * @param {number} i - index of column to retrieve. A Column's first value will always be at i=0.
+     * Gets a row of the Table
+     * @param {number} i - index of row to retrieve. A Table's first row will always be at i=0.
      * @returns {any}
      */
-    get(i) {
-        return this._table[this.colName][indices[i]];
+    row(i) {
+        return new Table([...this.colNames], [...this.colTypes], [this.indices[i]], this);
+    }
+    col(colName) {
+        const idx = this.colNames.indexOf(colName);
+        return new Table([colName], this.colTypes.slice(idx, idx + 1), [...this.indices], this);
+    }
+    get(colName, i) {
+        return (this._parent ?? this)[colName][this.indices[i]];
     }
     /**
      * Finds the minimum value of the Column
      * @returns {number} The minimum value of this Column
      */
     min() {
+        if (!this.isColumn()) throw new Error("Cannot calculate minimum of multiple columns! Call col() first.");
         if (!this.isNumeric()) throw new TypeError("Calling \"min()\" on non-numeric Column!");
         return Math.min(...this.asArray());
     }
@@ -141,15 +167,30 @@ class Column {
      * @returns {number} The maximum value of this Column
      */
     max() {
+        if (!this.isColumn()) throw new Error("Cannot calculate maximum of multiple columns! Call col() first.");
         if (!this.isNumeric()) throw new TypeError("Calling \"max()\" on non-numeric Column!");
         return Math.min(...this.asArray());
+    }
+    quartiles() {
+        if (!this.isColumn()) throw new Error("Cannot calculate quartiles of multiple columns! Call col() first.");
+        if (!this.isNumeric()) throw new TypeError("Calling \"quartiles()\" on non-numeric Column!");
+        const arr = this.asArray().toSorted((a, b) => a - b);
+        return [0, .25, .5, .75, 1].map(q => {
+            if (q < 0) q = 0;
+            else if (q > 1) q = 1;
+            const loc = q * (arr.length - 1);
+            const i = Math.trunc(loc);
+            const fac = loc % 1;
+            return isInteger(i) ? arr[i] : fac * (arr[i + 1] - arr[i]) + arr[i];
+        });
     }
     /**
      * Calculates the sum of the Column's values
      * @returns {number}
      */
     sum() {
-        if (!this.isNumeric()) throw new TypeError("Calling \"max()\" on non-numeric Column!");
+        if (!this.isColumn()) throw new Error("Cannot calculate sum of multiple columns! Call col() first.");
+        if (!this.isNumeric()) throw new TypeError("Calling \"sum()\" on non-numeric Column!");
         const tot = 0;
         const l = this.length();
         for (let i = 0; i < l; i++) {
@@ -161,24 +202,27 @@ class Column {
         if (!stop) stop = this.length();
         if (start > this.length()) throw new RangeError(`Start index (${start}) greater than length of array!`);
         if (start > stop) throw new RangeError(`Start index (${start}) greater than stop index (${stop})!`);
-        return new Column(this._table, this.colName, this.colType,
-            this.isView() ? this.indices.slice(start, stop) : range(start, stop));
+        return new Table([...this.colNames], [...this.colTypes], this.indices.slice(start, stop), this);
     }
     sliceConditional(condition) {
         // [operand, arg1, arg2, ...]
         function formFunction_binaryHelper(expr1, expr2, func) {
             const func1 = formFunction(expr1);
             const func2 = formFunction(expr2);
-            return (v, i) => func(func1(v, i), func2(v, i));
+            return (t, v, i) => func(func1(v, i), func2(v, i));
         }
         function formFunction(con) {
             switch (con[0]) {
                 case "literal": {
-                    let lit = con[1];
-                    return (v, i) => lit;
+                    const lit = con[1];
+                    return (t, v, i) => lit;
                 };
-                case "get": return (v, i) => v;
-                case "index": return (v, i) => i;
+                case "get": {
+                    const colName = con[1];
+                    return (t, v, i) => t.get(colName, i);
+                }
+                case "viewindex": return (t, v, i) => v;
+                case "index": return (t, v, i) => i;
                 case "==": return formFunction_binaryHelper(con[1], con[2], (v1, v2) => v1 == v2);
                 case "===": return formFunction_binaryHelper(con[1], con[2], (v1, v2) => v1 === v2);
                 case "!=": return formFunction_binaryHelper(con[1], con[2], (v1, v2) => v1 != v2);
@@ -189,19 +233,20 @@ class Column {
                 case "<=": return formFunction_binaryHelper(con[1], con[2], (v1, v2) => v1 <= v2);
                 case "and": {
                     const funcs = con.slice(1).map(expr => formFunction(expr));
-                    return (v, i) => funcs.every(func => func(v, i));
+                    return (t, v, i) => funcs.every(func => func(t, v, i));
                 };
                 case "or": {
                     const funcs = con.slice(1).map(expr => formFunction(expr));
-                    return (v, i) => funcs.some(func => func(v, i));
+                    return (t, v, i) => funcs.some(func => func(t, v, i));
                 };
                 default: throw new SyntaxError(`${con[0]} is not a valid condition operator!`);
             }
         }
         const func_filter = formFunction(condition);
-        return new Column(this._table, this.colName, this.colType, this.isView() ?
-            this.indices.filter((v, i) => func_filter(this._table[this.colName][v], i)) :
-            range(0, this.length()).filter((v, i) => func_filter(this._table[this.colName][v], i))
+        const source = this._parent ?? this;
+        return new Table([...this.colNames], [...this.colType], 
+            this.indices.filter((v, i) => func_filter(source, v, i)),
+            this
         );
     }
 }
