@@ -479,6 +479,7 @@ function adjustLegendTimeInput(lowField, lowRange, highField, highRange) {
         }
     }
     adjustLegendTimeSliderBG();
+    updateFill_ReportingAreas();
 }
 
 $("legend-labels-check").addEventListener('input', (e) => {
@@ -674,7 +675,7 @@ function loadMapLayer_craLabels() {
     });
 }
 function updateFill_ReportingAreas() {
-    const aggBy = "adjestcost_tot";
+    const aggBy = $("legend-color-selector").value;
     const minYear = $("legend-time-range-low").value;
     const maxYear = $("legend-time-range-high").value;
     function makeConditional(id) {
@@ -692,9 +693,9 @@ function updateFill_ReportingAreas() {
             ["boolean", ["feature-state", "selected"], false],
             "#a3d559",
             [
-                "interpolate",
+                "interpolate-lab",
                 ["linear"],
-                ["feature-state", "value"],
+                ["coalesce", ["feature-state", "value"], 0],
                 qs[0], "#0046ad",
                 qs[1], "#63b1e5",
                 qs[2], "#3FD559",
