@@ -7,7 +7,12 @@ const library = {
             permits_json: null
         },
     html: {},
-    csv: {}
+    csv: {
+            cra_agg: null,
+            month_agg: null,
+            tract_agg: null,
+            year_agg: null
+        }
 };
 
 const data_dirs = [
@@ -60,6 +65,18 @@ function centroid(coordinates) {
     } else {
         return polylabel(coordinates, centroid_precision);
     }
+}
+// Assumes numeric array
+function arrayQuantiles(array, quantiles) {
+    array = array.toSorted((a, b) => a - b);
+    return quantiles.map(q => {
+        if (q < 0) q = 0;
+        else if (q > 1) q = 1;
+        const loc = q * (array.length - 1);
+        const i = Math.trunc(loc);
+        const fac = loc % 1;
+        return Number.isInteger(i) ? array[i] : fac * (array[i + 1] - array[i]) + array[i];
+    });
 }
 /** CSV processing runs dangerously close to what I consider "fooling around" */
 class Table {
@@ -174,15 +191,7 @@ class Table {
     quantiles(quantileList) {
         if (!this.isColumn()) throw new Error("Cannot calculate quartiles of multiple columns! Call col() first.");
         if (!this.isNumeric()) throw new TypeError("Calling \"quartiles()\" on non-numeric Column!");
-        const arr = this.asArray().toSorted((a, b) => a - b);
-        return quantileList.map(q => {
-            if (q < 0) q = 0;
-            else if (q > 1) q = 1;
-            const loc = q * (arr.length - 1);
-            const i = Math.trunc(loc);
-            const fac = loc % 1;
-            return Number.isInteger(i) ? arr[i] : fac * (arr[i + 1] - arr[i]) + arr[i];
-        });
+        return arrayQuantiles(this.asArray(), quantileList);
     }
     quartiles() {
         return this.quantiles([0, .25, .5, .75, 1]);
@@ -197,7 +206,7 @@ class Table {
         let tot = 0;
         const l = this.length();
         const colName = this.colNames[0];
-        const src = _parent ?? this;
+        const src = this._parent ?? this;
         for (let i = 0; i < l; i++) {
             tot += src[colName][this.indices[i]];
         }
@@ -423,6 +432,10 @@ $("legend-spatial-container").addEventListener("input", e => {
     });
 });
 
+$("legend-color-selector").addEventListener("input", e => {
+    updateFill_ReportingAreas();
+});
+
 $("legend-time-field-low").addEventListener('input', (e) => {
     adjustLegendTimeInput(parseInt(e.currentTarget.value), null, null, null);
 });
@@ -487,6 +500,7 @@ function adjustLegendTimeSliderBG() {
 
 let map = null;
 async function initMap() {
+    const promisePool = Array(5);
     const token = await fetchText('./mapbox_universal.token')
     map = new mapboxgl.Map({
         accessToken: token,
@@ -496,29 +510,27 @@ async function initMap() {
         doubleClickZoom: false,
         center: [-122.3626438965025, 47.623469940234047] // starting center
     });
-    loadHTMLScrapsAsync();
-    fetchJSON("reporting_areas.geojson").then(result => {
+    promisePool[0] = loadHTMLScrapsAsync();
+    promisePool[1] = fetchJSON("reporting_areas.geojson").then(result => {
         library.geojson.cras_json = result;
         callNowOrOnLoad(loadMapLayer_ReportingAreas);
     });
-    fetchJSON("census_tracts.geojson").then(result => {
+    promisePool[2] = fetchJSON("census_tracts.geojson").then(result => {
         library.geojson.tracts_json = result;
         callNowOrOnLoad(loadMapLayer_CensusTracts);
     });
-    fetchJSON("seattle_permits.geojson").then(result => {
+    promisePool[3] = fetchJSON("seattle_permits.geojson").then(result => {
         library.geojson.permits_json = result;
         callNowOrOnLoad(loadMapLayer_SeattlePermits);
     });
     callNowOrOnLoad(loadMapLayer_craLabels);
-    fetchText("../ext_data/cra_aggregated_view.csv").then(result => {
-        const tab = parseCSV(result);
-        console.log(tab);
-        let year_max = 2020;
-        let year_min = 2006;
-        let id = 53033006500;
-        let conditional = ["and", ["===", ["get", "craid"], ["literal", id]], [">=", ["get", "year"], ["literal", `${year_min}-01-01`]], ["<=", ["get", "year"], ["literal", `${year_max}-01-01`]]];
-        console.log(tab.sliceConditional(conditional).col("year").asArray());
+    promisePool[4] = fetchText("../ext_data/cra_aggregated_view.csv").then(result => {
+        library.csv.cra_agg = parseCSV(result);
     });
+    for (const p of promisePool) {
+        await p;
+    }
+    callNowOrOnLoad(updateFill_ReportingAreas);
 }
 initMap();
 /**
@@ -555,10 +567,12 @@ function loadMapLayer_ReportingAreas() {
                 [
                     "interpolate",
                     ["linear"],
-                    ["get", "gross_acres"],
-                    0, "#000",
-                    1000, "#999",
-                    2500, "#0046ad"
+                    ["feature-state", "value"],
+                    0, "#0046ad",
+                    500, "#63b1e5",
+                    1000, "#3FD559",
+                    2000, "#FECB00",
+                    3000, "#FFF"
                 ]
             ],
             "fill-outline-color": "#000"
@@ -658,4 +672,35 @@ function loadMapLayer_craLabels() {
             "visibility": "none"
         },
     });
+}
+function updateFill_ReportingAreas() {
+    const aggBy = "adjestcost_tot";
+    const minYear = $("legend-time-range-low").value;
+    const maxYear = $("legend-time-range-high").value;
+    function makeConditional(id) {
+        return ["and", ["===", ["get", "craid"], ["literal", id]], [">=", ["get", "year"], ["literal", `${minYear}-01-01`]], ["<=", ["get", "year"], ["literal", `${maxYear}-01-01`]]];
+    }
+    const vals = library.geojson.cras_json.features.map((feature, i) => {
+        const geoid = feature.properties.geoid20;
+        const agg = library.csv.cra_agg.sliceConditional(makeConditional(geoid)).col(aggBy).sum();
+        map.setFeatureState({id: i, source: "data_cras"}, {value: agg});
+        return agg;
+    });
+    const qs = arrayQuantiles(vals, [0, .25, .5, .75, 1]);
+    const fillObj = [
+            "case",
+            ["boolean", ["feature-state", "selected"], false],
+            "#a3d559",
+            [
+                "interpolate",
+                ["linear"],
+                ["feature-state", "value"],
+                qs[0], "#0046ad",
+                qs[1], "#63b1e5",
+                qs[2], "#3FD559",
+                qs[3], "#FECB00",
+                qs[4], "#FFF"
+            ]
+        ];
+    map.setPaintProperty("layer_cras", "fill-color", fillObj);
 }
