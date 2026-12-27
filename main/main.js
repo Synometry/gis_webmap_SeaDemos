@@ -89,9 +89,9 @@ class Table {
         }
     }
     _resetIndex() {
-        this.indices = range(0, this[colNames[0]].length);
+        this.indices = range(0, this[this.colNames[0]].length);
     }
-    Empty() {
+    static Empty() {
         return new Table([], [], [], undefined, undefined);
     }
     /**
@@ -181,7 +181,7 @@ class Table {
             const loc = q * (arr.length - 1);
             const i = Math.trunc(loc);
             const fac = loc % 1;
-            return isInteger(i) ? arr[i] : fac * (arr[i + 1] - arr[i]) + arr[i];
+            return Number.isInteger(i) ? arr[i] : fac * (arr[i + 1] - arr[i]) + arr[i];
         });
     }
     quartiles() {
@@ -212,7 +212,7 @@ class Table {
         function formFunction_binaryHelper(expr1, expr2, func) {
             const func1 = formFunction(expr1);
             const func2 = formFunction(expr2);
-            return (t, v, i) => func(func1(v, i), func2(v, i));
+            return (t, v, i) => func(func1(t, v, i), func2(t, v, i));
         }
         function formFunction(con) {
             switch (con[0]) {
@@ -247,7 +247,7 @@ class Table {
         }
         const func_filter = formFunction(condition);
         const source = this._parent ?? this;
-        return new Table([...this.colNames], [...this.colType], 
+        return new Table([...this.colNames], [...this.colTypes], 
             this.indices.filter((v, i) => func_filter(source, v, i)),
             this
         );
@@ -264,7 +264,7 @@ const csvTypeCastLookup = {
  * @returns {object}
  */
 function parseCSV(text) {
-    const table = {};
+    const table = Table.Empty();
     const lines = text.split('\n');
     table.colNames = lines[0].split(',').map(col => {return col.trim()});
     table.colNames.forEach(col => {
@@ -288,7 +288,7 @@ function parseCSV(text) {
             table[colName].push(csvTypeCastLookup[colType](row[i]));
         }
     });
-    console.log(table);
+    table._resetIndex();
     return table;
 }
 /**
@@ -503,7 +503,13 @@ async function initMap() {
     });
     callNowOrOnLoad(loadMapLayer_craLabels);
     fetchText("../ext_data/cra_aggregated_view.csv").then(result => {
-        parseCSV(result);
+        const tab = parseCSV(result);
+        console.log(tab);
+        let year_max = 2020;
+        let year_min = 2006;
+        let id = 53033006500;
+        let conditional = ["and", ["===", ["get", "craid"], ["literal", id]], [">=", ["get", "year"], ["literal", `${year_min}-01-01`]], ["<=", ["get", "year"], ["literal", `${year_max}-01-01`]]];
+        console.log(tab.sliceConditional(conditional).col("year").asArray());
     });
 }
 initMap();
