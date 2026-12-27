@@ -194,12 +194,20 @@ class Table {
     sum() {
         if (!this.isColumn()) throw new Error("Cannot calculate sum of multiple columns! Call col() first.");
         if (!this.isNumeric()) throw new TypeError("Calling \"sum()\" on non-numeric Column!");
-        const tot = 0;
+        let tot = 0;
         const l = this.length();
+        const colName = this.colNames[0];
+        const src = _parent ?? this;
         for (let i = 0; i < l; i++) {
-            tot += this.get(i);
+            tot += src[colName][this.indices[i]];
         }
         return tot;
+    }
+    avg() {
+        if (!this.isColumn()) throw new Error("Cannot calculate sum of multiple columns! Call col() first.");
+        if (!this.isNumeric()) throw new TypeError("Calling \"sum()\" on non-numeric Column!");
+        const l = this.length();
+        return this.sum() / l;
     }
     sliceIndex(start, stop=null) {
         if (!stop) stop = this.length();
