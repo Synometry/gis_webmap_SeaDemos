@@ -500,7 +500,7 @@ function adjustLegendTimeSliderBG() {
 
 let map = null;
 async function initMap() {
-    const promisePool = Array(5);
+    const promisePool = [];
     const token = await fetchText('./mapbox_universal.token')
     map = new mapboxgl.Map({
         accessToken: token,
@@ -510,23 +510,23 @@ async function initMap() {
         doubleClickZoom: false,
         center: [-122.3626438965025, 47.623469940234047] // starting center
     });
-    promisePool[0] = loadHTMLScrapsAsync();
-    promisePool[1] = fetchJSON("reporting_areas.geojson").then(result => {
+    promisePool.push(loadHTMLScrapsAsync());
+    promisePool.push(fetchJSON("reporting_areas.geojson").then(result => {
         library.geojson.cras_json = result;
         callNowOrOnLoad(loadMapLayer_ReportingAreas);
-    });
-    promisePool[2] = fetchJSON("census_tracts.geojson").then(result => {
+    }));
+    promisePool.push(fetchJSON("census_tracts.geojson").then(result => {
         library.geojson.tracts_json = result;
         callNowOrOnLoad(loadMapLayer_CensusTracts);
-    });
-    promisePool[3] = fetchJSON("seattle_permits.geojson").then(result => {
+    }));
+    promisePool.push(fetchJSON("seattle_permits.geojson").then(result => {
         library.geojson.permits_json = result;
         callNowOrOnLoad(loadMapLayer_SeattlePermits);
-    });
+    }));
     callNowOrOnLoad(loadMapLayer_craLabels);
-    promisePool[4] = fetchText("../ext_data/cra_aggregated_view.csv").then(result => {
+    promisePool.push(fetchText("../ext_data/cra_aggregated_view.csv").then(result => {
         library.csv.cra_agg = parseCSV(result);
-    });
+    }));
     for (const p of promisePool) {
         await p;
     }
